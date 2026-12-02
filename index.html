@@ -317,6 +317,39 @@ body.mobile #cardAutoBar button{font-size:9px;padding:4px 7px}
 #cardTip .tt{color:#7ef9d0;font-weight:900;letter-spacing:1px}
 #cardTip .td{color:rgba(200,225,245,.8);margin-top:3px}
 #cardTip .tb{color:rgba(255,209,102,.85);font-size:10px;margin-top:3px}
+#startTower{position:relative;z-index:1;margin-top:10px;padding:7px 20px;border-radius:16px;border:1px solid rgba(255,209,102,.32);background:rgba(16,12,8,.7);color:#ffd166;font-family:inherit;font-size:10px;font-weight:800;letter-spacing:2px;cursor:pointer}
+#startTower:hover{background:rgba(40,30,12,.9);border-color:rgba(255,209,102,.65)}
+.towerWrap{width:min(940px,94vw);max-height:82vh;overflow:auto;padding:20px 24px;border:1px solid rgba(126,249,208,.22);border-radius:12px;background:rgba(4,8,12,.97);box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.towerWrap h2{margin:0 0 4px;letter-spacing:3px;color:#7ef9d0}
+.towerWrap .sub{font-size:11px;color:rgba(180,205,235,.55);margin:0 0 12px}
+.towerWrap h3{margin:14px 0 7px;font-size:11px;color:rgba(220,235,250,.75);letter-spacing:2px}
+.towerGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.towerCard{padding:9px 8px;border-radius:8px;border:1px solid rgba(130,170,240,.18);background:rgba(255,255,255,.035);color:#d8ecff;font-family:inherit;text-align:left;cursor:pointer}
+.towerCard:hover{border-color:rgba(126,249,208,.45)}
+.towerCard.on{border-color:rgba(126,249,208,.8);background:rgba(20,50,44,.55);box-shadow:0 0 14px rgba(126,249,208,.1)}
+.towerCard b{display:block;font-size:11px;color:#7ef9d0;margin-bottom:3px}
+.towerCard span{display:block;font-size:9px;color:rgba(200,220,240,.55);line-height:1.5}
+.talentGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.talentBtn{padding:8px 9px;border-radius:7px;border:1px solid rgba(130,170,240,.16);background:rgba(255,255,255,.03);color:#cfe0ff;font-family:inherit;text-align:left;cursor:pointer;font-size:10px}
+.talentBtn:hover{border-color:rgba(126,249,208,.4)}
+.talentBtn.on{border-color:rgba(126,249,208,.8);background:rgba(20,50,44,.55)}
+.talentBtn b{display:block;color:#7ef9d0;margin-bottom:3px}
+.talentBtn span{font-size:9px;color:rgba(200,220,240,.5);line-height:1.45}
+.towerSummary{margin-top:12px;padding:9px 11px;border-radius:7px;background:rgba(255,255,255,.04);font-size:10px;color:rgba(210,230,245,.75);line-height:1.65}
+#towerHud{position:fixed;left:22px;bottom:222px;z-index:12;padding:7px 10px;border-left:2px solid rgba(126,249,208,.35);background:linear-gradient(90deg,rgba(4,10,12,.72),rgba(4,10,12,0));font-family:Consolas,monospace;pointer-events:none;opacity:.92}
+#towerHud .tn{font-size:9px;letter-spacing:2px;color:rgba(126,249,208,.7);font-weight:800}
+#towerHud .tm{font-size:12px;font-weight:900;color:#d8ecff;margin-top:2px}
+#towerHud .td{font-size:9px;color:rgba(200,220,240,.55);margin-top:2px}
+#towerHud.hidden{opacity:0}
+#towerHud .dry{color:#ff7b7b}
+@media (max-width:700px){.towerGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.talentGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.overlay .towerWrap .towerCard,.overlay .towerWrap .talentBtn{border-radius:8px;background:rgba(255,255,255,.035);color:#d8ecff;padding:8px 9px;box-shadow:none;text-align:left;line-height:1.45;white-space:normal;overflow:visible;min-width:0}
+.overlay .towerWrap .towerCard.on,.overlay .towerWrap .talentBtn.on{background:rgba(20,50,44,.78);border-color:rgba(126,249,208,.85);box-shadow:0 0 12px rgba(126,249,208,.12)}
+.overlay .towerWrap .towerCard b,.overlay .towerWrap .talentBtn b{color:#7ef9d0;font-size:11px;display:block;margin-bottom:3px}
+.overlay .towerWrap .towerCard span,.overlay .towerWrap .talentBtn span{color:rgba(200,220,240,.62);font-size:9px;display:block;line-height:1.5}
+#mobileReload{position:fixed;right:18px;bottom:188px;z-index:15;width:54px;height:54px;border-radius:50%;border:1px solid rgba(255,209,102,.45);background:rgba(16,12,8,.82);color:#ffd166;font-family:inherit;font-size:10px;font-weight:900;letter-spacing:1px;display:none;pointer-events:auto}
+@media (max-width:900px), (pointer:coarse){#mobileReload{display:block}}
+#mobileReload:active{background:rgba(60,45,15,.9)}
 </style>
 </head>
 <body>
@@ -339,7 +372,7 @@ body.mobile #cardAutoBar button{font-size:9px;padding:4px 7px}
 <div id="sniperHud" class="hidden">
   <div id="sniperLabel">SNIPER</div>
   <div id="sniperCount">0</div>
-  <div id="sniperHint">按 R 切换</div>
+  <div id="sniperHint">按 T 装填</div>
 </div>
 
 <div id="bombHud" class="hidden">
@@ -358,6 +391,7 @@ body.mobile #cardAutoBar button{font-size:9px;padding:4px 7px}
 </div>
 
 <div id="buffs"></div>
+<div id="towerHud" class="hidden"></div>
 
 <div id="minimapWrap">
   <canvas id="minimap"></canvas>
@@ -387,6 +421,7 @@ body.mobile #cardAutoBar button{font-size:9px;padding:4px 7px}
     <button class="mSkill" data-skill="melee">飞刀<span class="sub">4</span></button>
     <button class="mSkill" data-skill="focus">精准<span class="sub">切换</span></button>
   </div>
+  <button id="mobileReload" aria-label="换弹">换弹</button>
   <button id="mobilePause" aria-label="暂停">⏸</button>
 </div>
 
@@ -598,14 +633,14 @@ const SCOPE_8_LENGTH = 1800;
 const SCOPE_END_WIDTH = 150;
 const CARD_SKILLS = ['echo','detonate','bomb','sniper','melee','pet','burrow','focus','vision','second','life','rapid','spread','scope4','scope8','block'];
 const CARD_KEY_LABELS = ['1','2','3','4','5','6','7','8','9','0','-','=','[',']','\\',';'];
-const CARD_ACTIVATION_HINT = { sniper:'R', melee:'LMB', bomb:'G', detonate:'引爆', block:'B' };
+const CARD_ACTIVATION_HINT = { sniper:'T', melee:'LMB', bomb:'G', detonate:'引爆', block:'B' };
 const CARD_ORDER_KEY = 'echoes_card_order_v1';
 const CARD_DESCRIPTIONS = {
   echo:'自动：生成 1 个残影，不消耗能量',
   detonate:'手动：消耗 1 组，引爆全部残影',
   bomb:'手动：按 G 触发爆破，消耗 1 组',
-  sniper:'手动：按 R 装填 6 发，Q / 右键发射',
-  melee:'手动：长按左键蓄力，释放 n 把飞刀',
+  sniper:'手动：按 T 装填 6 发，Q / 右键发射',
+  melee:'手动：Shift+左键长按蓄力，释放 n 把飞刀',
   pet:'自动：召唤 4 只宠物',
   burrow:'自动：2 秒无敌遁地',
   focus:'自动：开启精准状态',
@@ -651,6 +686,130 @@ const CARD_STACK_DURATION = { rapid: 8, spread: 6 };
 const CARD_RECIPES = [
   { id: 'scope4', inputs: { rapid: 4, melee: 1 }, output: { id: 'scope4', amount: 1 }, cost: 120 }
 ];
+const TOWER_LOADOUT_KEY = 'echoes_tower_loadout_v1';
+const TOWER_TEMPLATES = [
+  {
+    id:'peregrine', name:'游隼-M82', mode:'single', spread:10, vision:200, magSize:5,
+    interval:1.8, damage:50, muzzleK:0.00001, durability:60, bulletSpeed:500,
+    reserve:40, reload:2.4, pellets:1, pierce:1, bulletType:'ap', color:'#e8f4ff',
+    sound:'peregrine', note:'超远程高伤，换弹慢，近战差'
+  },
+  {
+    id:'lynx', name:'山猫-12', mode:'single', spread:85, vision:20, magSize:6,
+    interval:0.65, damage:8, muzzleK:0.00005, durability:85, bulletSpeed:180,
+    reserve:48, reload:2.0, pellets:8, pierce:0, bulletType:'shotgun', color:'#ffd166',
+    sound:'lynx', note:'近距爆发清群，散射和振动极大'
+  },
+  {
+    id:'hive', name:'蜂巢-9', mode:'auto', spread:38, vision:60, magSize:100,
+    interval:0.09, damage:9, muzzleK:0.000008, durability:70, bulletSpeed:280,
+    reserve:400, reload:3.0, pellets:1, pierce:0, bulletType:'normal', color:'#7ef9d0',
+    sound:'hive', note:'持续压制，弹药消耗极快'
+  },
+  {
+    id:'vesta', name:'灶神-40', mode:'auto', spread:65, vision:80, magSize:6,
+    interval:0.75, damage:35, muzzleK:0.0001, durability:55, bulletSpeed:90,
+    reserve:30, reload:2.6, pellets:1, pierce:0, bulletType:'grenade', color:'#ff9d5c',
+    explosive:true, explosionRadius:80, explosionDamage:20, sound:'vesta', note:'范围清群，低初速需预判'
+  },
+  {
+    id:'tesla', name:'雷针-7', mode:'single', spread:15, vision:100, magSize:1,
+    interval:1.15, damage:28, muzzleK:0.0015, durability:40, bulletSpeed:480,
+    reserve:50, reload:1.6, pellets:1, pierce:3, bulletType:'nail', color:'#9be7ff',
+    sound:'tesla', note:'高初速穿透，单发装填，低耐久高维护'
+  }
+];
+const GENERAL_TALENTS = [
+  { id:'ammo', name:'弹药扩容', desc:'总备弹 +25%，伤害 -5%', mods:{ ammoMul:1.25, damageMul:0.95 } },
+  { id:'reload', name:'快速换弹', desc:'换弹 -25%，弹夹 -10%', mods:{ reloadMul:0.75, magMul:0.9 } },
+  { id:'muzzle', name:'枪口维护', desc:'损坏系数 -30%，耐久 +10', mods:{ muzzleMul:0.7, durabilityAdd:10 } },
+  { id:'stable', name:'稳定支架', desc:'散射 -15%，移速 -10%', mods:{ spreadMul:0.85, moveMul:0.9 } },
+  { id:'observer', name:'观察员', desc:'初始视野 +30%，声音传播 +20%', mods:{ visionAdd:30, soundMul:1.2 } },
+  { id:'silent', name:'静音改装', desc:'声音范围 -30%，伤害 -10%', mods:{ soundMul:0.7, damageMul:0.9 } },
+  { id:'demo', name:'爆破专精', desc:'爆炸半径 +20%，直伤 -10%', mods:{ explosionMul:1.2, damageMul:0.9 } }
+];
+const TOWER_SPECIALS = {
+  peregrine: [
+    { id:'weak', name:'弱点镜', desc:'弱点伤害 +25%', mods:{ critMul:1.25 } },
+    { id:'ap', name:'穿甲芯', desc:'穿透 +1，初速 -10%', mods:{ pierceAdd:1, speedMul:0.9 } },
+    { id:'hunter', name:'猎手视野', desc:'视野 +30%，换弹 +20%', mods:{ visionAdd:30, reloadMul:1.2 } }
+  ],
+  lynx: [
+    { id:'close', name:'近战专精', desc:'3m 内伤害 +20%', mods:{ closeMul:1.2 } },
+    { id:'pump', name:'泵动熟练', desc:'间隔 -20%，弹夹 -1', mods:{ intervalMul:0.8, magAdd:-1 } },
+    { id:'dragon', name:'龙息', desc:'燃烧范围，耐久消耗 +', mods:{ burn:true, durabilityAdd:-10 } }
+  ],
+  hive: [
+    { id:'belt', name:'弹链', desc:'弹夹 +50%，换弹 +30%', mods:{ magMul:1.5, reloadMul:1.3 } },
+    { id:'suppress', name:'压制', desc:'命中减速 10%', mods:{ slow:true } },
+    { id:'barrel', name:'快换枪管', desc:'损坏系数 -50%，散射 +10', mods:{ muzzleMul:0.5, spreadAdd:10 } }
+  ],
+  vesta: [
+    { id:'airburst', name:'空爆', desc:'爆炸半径 +25%', mods:{ explosionMul:1.25 } },
+    { id:'cluster', name:'集束', desc:'爆炸伤害 -30%，子炸弹 3 枚', mods:{ cluster:3, explosionMul:0.7 } },
+    { id:'light', name:'轻量', desc:'初速 +30%，散射 +10', mods:{ speedMul:1.3, spreadAdd:10 } }
+  ],
+  tesla: [
+    { id:'overload', name:'过载', desc:'初速 +10%，损坏系数 +50%', mods:{ speedMul:1.1, muzzleMul:1.5 } },
+    { id:'cap', name:'电容回收', desc:'换弹 -30%', mods:{ reloadMul:0.7 } },
+    { id:'nail', name:'钉刺', desc:'命中标记，下一发伤害 +20%', mods:{ mark:true } }
+  ]
+};
+function loadTowerLoadout() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(TOWER_LOADOUT_KEY) || 'null');
+    if (raw && TOWER_TEMPLATES.some(t => t.id === raw.towerId)) {
+      return {
+        towerId: raw.towerId,
+        specId: raw.specId || TOWER_SPECIALS[raw.towerId][0].id,
+        generalId: raw.generalId || GENERAL_TALENTS[0].id
+      };
+    }
+  } catch (e) {}
+  return { towerId: 'peregrine', specId: 'weak', generalId: 'ammo' };
+}
+function saveTowerLoadout(l) {
+  try { localStorage.setItem(TOWER_LOADOUT_KEY, JSON.stringify(l)); } catch (e) {}
+}
+function buildTower(l) {
+  l = l || loadTowerLoadout();
+  const base = TOWER_TEMPLATES.find(t => t.id === l.towerId) || TOWER_TEMPLATES[0];
+  const spec = (TOWER_SPECIALS[base.id] || []).find(s => s.id === l.specId) || TOWER_SPECIALS[base.id][0];
+  const gen = GENERAL_TALENTS.find(g => g.id === l.generalId) || GENERAL_TALENTS[0];
+  const t = Object.assign({}, base);
+  const mods = Object.assign({}, gen.mods, spec.mods);
+  t.spec = spec; t.general = gen;
+  t.magSize = Math.max(1, Math.min(300, Math.round(base.magSize * (mods.magMul || 1) + (mods.magAdd || 0))));
+  t.damage = Math.max(1, Math.min(50, base.damage * (mods.damageMul || 1)));
+  t.spread = Math.max(10, Math.min(100, base.spread * (mods.spreadMul || 1) + (mods.spreadAdd || 0)));
+  t.interval = Math.max(0.03, base.interval * (mods.intervalMul || 1));
+  t.durability = Math.max(20, Math.min(100, base.durability + (mods.durabilityAdd || 0)));
+  t.muzzleK = base.muzzleK * (mods.muzzleMul || 1);
+  t.vision = Math.max(0, Math.min(200, base.vision + (mods.visionAdd || 0)));
+  t.bulletSpeed = Math.max(50, Math.min(500, base.bulletSpeed * (mods.speedMul || 1)));
+  t.reserve = Math.round(base.reserve * (mods.ammoMul || 1));
+  t.reload = Math.max(0.4, base.reload * (mods.reloadMul || 1));
+  t.pierce = (base.pierce || 0) + (mods.pierceAdd || 0);
+  t.explosive = !!base.explosive;
+  t.explosionRadius = base.explosionRadius ? base.explosionRadius * (mods.explosionMul || 1) : 0;
+  t.explosionDamage = base.explosionDamage ? base.explosionDamage * (mods.explosionMul || 0.9) : 0;
+  t.cluster = mods.cluster || 0;
+  t.slow = !!mods.slow;
+  t.burn = !!mods.burn;
+  t.mark = !!mods.mark;
+  t.closeMul = mods.closeMul || 1;
+  t.critMul = mods.critMul || 1;
+  t.moveMul = mods.moveMul || 1;
+  t.soundMul = mods.soundMul || 1;
+  t.mag = t.magSize;
+  t.reserveLeft = t.reserve;
+  t.broken = false;
+  t.reloading = false;
+  t.reloadT = 0;
+  t.shots = 0;
+  t.lastShot = 0;
+  return t;
+}
 const CARD_PRIORITY_KEY = 'echoes_card_priority_v1';
 const CARD_AUTO_KEY = 'echoes_card_auto_v1';
 const DEFAULT_CARD_PRIORITY = ['spread','rapid','sniper','melee','pet','life','echo','detonate','bomb','burrow','focus','vision','second','scope4','scope8','block'];
@@ -726,6 +885,8 @@ const GOLDEN_DURATION = 3;       // 开局金身
 
 // —— 程序化地图（前 5 关使用预设地图） ——
 const PRESET_WAVES = 5;
+const SAFE_ZONE_RATIO = 0.12;
+const CRAFT_ZONE_R = 150;
 const MAP_GROWTH = 320;          // 之后每关地图宽高各 +320
 const PROC_WALL_GAP = 120;       // 墙体之间至少留 120px 通道（Boss 直径 84）
 const PROC_MARGIN = 150;         // 墙体离地图边缘的最小距离
@@ -895,7 +1056,7 @@ function sfx(freq, dur = 0.06, type = 'sine', vol = 0.03) {
 //  状态
 // ============================================================
 const S = {
-  player: null, player2: null, guestInput: null, aiMate: null, scopeLevel: 0, enemies: [], pBullets: [], eBullets: [], echoes: [], particles: [], shockwaves: [],
+  player: null, player2: null, guestInput: null, aiMate: null, tower: null, safeZone: null, mouseHeld: false, singleFireQueued: false, scopeLevel: 0, enemies: [], pBullets: [], eBullets: [], echoes: [], particles: [], shockwaves: [],
   powerups: [],
   buffs: { fireRate: 0, spread: 0 },
   rapidStacks: 0, spreadStacks: 0,
@@ -1000,6 +1161,8 @@ function initGame() {
   S.eggStacks = 0; S.petCd = 0; S.pets = [];
   S.blockItems = 0; S.blocks = [];
   S.cardMode = false; S.skillHudHidden = false; S.deleteArmed = 0; S.cards = []; S.skillBadgePop = {}; S.skillBadgePrev = {};
+  S.tower = buildTower(loadTowerLoadout());
+  S.safeZone = null; S.mouseHeld = false; S.singleFireQueued = false; S.mobileTowerSniper = false;
   S.cardBag = Object.assign({}, CARD_BAG_START);
   S.cardConsumed = {};
   S.craftStation = null; S.craftNear = false; S.craftRects = []; S.craftCardHits = [];
@@ -1045,6 +1208,18 @@ function initGame() {
   updateBombHUD();
   updateBlockHUD();
   updateSecondChanceHUD();
+  updateTowerHud();
+}
+
+function updateTowerHud() {
+  const el = document.getElementById('towerHud');
+  if (!el) return;
+  const t = S.tower;
+  if (!t || !S.running) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  const reload = t.reloading ? ` · 换弹 ${Math.max(0, t.reloadT).toFixed(1)}s` : ' · R换弹';
+  const dry = (t.mag <= 0 && t.reserveLeft <= 0) || t.broken;
+  el.innerHTML = `<div class="tn">${t.name}</div><div class="tm ${dry ? 'dry' : ''}">MAG ${t.mag}/${t.magSize} · RES ${t.reserveLeft}</div><div class="td">DUR ${Math.ceil(t.durability)}/${t.durabilityMax || t.durability} · ${t.mode === 'auto' ? '连发' : '单发'} · ${t.interval.toFixed(2)}s${reload}${S.mobileTowerSniper ? ' · 精准模式' : ''}${t.broken ? ' · 炮塔损坏' : ''}</div>`;
 }
 
 function updateHUD() {
@@ -1079,7 +1254,7 @@ function updateSniperHUD() {
   sniperHud.classList.toggle('hidden', S.sniperMag <= 0 && !S.sniperMode);
   sniperHud.classList.toggle('active', S.sniperMode);
   sniperHint.textContent = !S.sniperMode
-    ? (S.sniperMag > 0 ? `按 ${keyLabel(KEYBINDS.toggleSniper)} 切换` : '')
+    ? (S.sniperMag > 0 ? '按 T 切换' : '')
     : (S.sniperMag <= 0 ? '弹夹耗尽'
         : (S.sniperCd > 0
             ? `装填中 ${(SNIPER_CD - S.sniperCd).toFixed(2)}s`
@@ -1104,7 +1279,7 @@ function updateMeleeHUD() {
   } else {
     meleeHud.classList.add('active');
     if (S.meleeCount >= 2) {
-      stateText = `飞刀 ${S.meleeCount} | 长按左键`;
+      stateText = `飞刀 ${S.meleeCount} | Shift+左键`;
     } else {
       stateText = `飞刀不足 (需2)`;
     }
@@ -2843,7 +3018,8 @@ function mouseWorld() {
 
 function updateCamera(dt, snap) {
   if (!S.map || !S.player) return;
-  const targetZoom = S.scopeLevel === 8 ? 0.40 : (S.scopeLevel === 4 ? 0.58 : (S.visionTimer > 0 ? VISION_ZOOM : 1));
+  let targetZoom = S.scopeLevel === 8 ? 0.40 : (S.scopeLevel === 4 ? 0.58 : (S.visionTimer > 0 ? VISION_ZOOM : 1));
+  if (!S.scopeLevel && S.visionTimer <= 0 && S.tower) targetZoom = Math.max(0.33, Math.min(1, 1 / (1 + (S.tower.vision || 0) / 100)));
   if (snap) S.cam.zoom = targetZoom;
   else S.cam.zoom += (targetZoom - S.cam.zoom) * Math.min(1, dt * 3.0);
 
@@ -2878,6 +3054,7 @@ function loadWaveMap(wave) {
 
   S.map = map;
   p.x = map.spawn.x; p.y = map.spawn.y;
+  S.safeZone = { x: map.spawn.x, y: map.spawn.y, r: Math.min(map.w, map.h) * SAFE_ZONE_RATIO };
   S.pvx = 0; S.pvy = 0;
   S.prevX = p.x; S.prevY = p.y;
   S.pBullets = []; S.eBullets = [];
@@ -2937,8 +3114,60 @@ function updateCraftStation(dt) {
       p.y = st.y + dy / d * minD;
       if (S.map) { resolveCircleWalls(p); resolveCircleBlocks(p, true); }
     }
-    S.craftNear = Math.hypot(p.x - st.x, p.y - st.y) < 145;
+    S.craftNear = Math.hypot(p.x - st.x, p.y - st.y) < CRAFT_ZONE_R;
   }
+}
+
+function drawSafeZone() {
+  const z = S.safeZone;
+  if (!z || !S.map) return;
+  const pulse = 0.5 + 0.5 * Math.sin(S.gameTime * 2.2);
+  ctx.save();
+  const g = ctx.createRadialGradient(z.x, z.y, z.r * 0.2, z.x, z.y, z.r);
+  g.addColorStop(0, 'rgba(74,255,145,.11)');
+  g.addColorStop(0.75, 'rgba(74,255,145,.06)');
+  g.addColorStop(1, 'rgba(74,255,145,.02)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(86,255,150,.86)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([12, 7]);
+  ctx.beginPath(); ctx.arc(z.x, z.y, z.r - 2, 0, 7); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = `rgba(86,255,150,${.16 + pulse * .16})`;
+  ctx.lineWidth = 14;
+  ctx.beginPath(); ctx.arc(z.x, z.y, z.r - 9 + pulse * 2, 0, 7); ctx.stroke();
+  ctx.strokeStyle = 'rgba(86,255,150,.22)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(z.x, z.y, z.r * 0.55, 0, 7); ctx.stroke();
+  ctx.fillStyle = 'rgba(160,255,195,.95)';
+  ctx.font = '900 10px -apple-system, "PingFang SC", sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('安全区 · 炮塔禁用', z.x, z.y - z.r - 16);
+  ctx.restore();
+}
+
+function drawCraftZone() {
+  const st = S.craftStation;
+  if (!st) return;
+  const pulse = 0.5 + 0.5 * Math.sin(S.gameTime * 2.8);
+  ctx.save();
+  const g = ctx.createRadialGradient(st.x, st.y, CRAFT_ZONE_R * 0.15, st.x, st.y, CRAFT_ZONE_R);
+  g.addColorStop(0, 'rgba(255,209,102,.13)');
+  g.addColorStop(0.8, 'rgba(255,209,102,.055)');
+  g.addColorStop(1, 'rgba(255,209,102,.01)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(st.x, st.y, CRAFT_ZONE_R, 0, 7); ctx.fill();
+  ctx.strokeStyle = `rgba(255,209,102,${.65 + pulse * .2})`;
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([9, 7]);
+  ctx.beginPath(); ctx.arc(st.x, st.y, CRAFT_ZONE_R - 2, 0, 7); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(255,220,130,.9)';
+  ctx.font = '900 9px -apple-system, "PingFang SC", sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('合成区 · 开放', st.x, st.y - CRAFT_ZONE_R - 14);
+  ctx.restore();
 }
 
 function drawCraftStation() {
@@ -2952,13 +3181,18 @@ function drawCraftStation() {
   ctx.fillStyle = 'rgba(8,18,22,.96)';
   ctx.strokeStyle = 'rgba(126,249,208,.8)';
   ctx.lineWidth = 2;
+  const w = st.r * 2.4, h = st.r * 1.7;
   ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(-st.r, -st.r * 0.72, st.r * 2, st.r * 1.44, 7);
-  else ctx.rect(-st.r, -st.r * 0.72, st.r * 2, st.r * 1.44);
+  if (ctx.roundRect) ctx.roundRect(-w / 2, -h / 2, w, h, 9);
+  else ctx.rect(-w / 2, -h / 2, w, h);
   ctx.fill(); ctx.stroke();
   ctx.shadowBlur = 0;
-  ctx.strokeStyle = 'rgba(126,249,208,.38)';
-  ctx.beginPath(); ctx.arc(0, 0, st.r + 8 + pulse * 3, 0, 7); ctx.stroke();
+  ctx.strokeStyle = 'rgba(126,249,208,.25)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-w / 2 + 7, -h / 2 + 7, w - 14, h - 14, 6);
+  else ctx.rect(-w / 2 + 7, -h / 2 + 7, w - 14, h - 14);
+  ctx.stroke();
   ctx.fillStyle = 'rgba(126,249,208,.85)';
   ctx.font = '800 9px -apple-system, "PingFang SC", sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3168,26 +3402,9 @@ function nextWave() {
     const tmp = types[i]; types[i] = types[j]; types[j] = tmp;
   }
 
-  // wave 4 起八成怪直接围在玩家四周（内圈 + 外圈），其余散布地图
-  const surroundRatio = n >= 4 ? 0.8 : 0.55;
-  const surroundTotal = Math.round(types.length * surroundRatio);
-  const v = viewRect();
-  const innerCount = Math.round(surroundTotal * (n >= 4 ? 0.55 : 0.35));
-  const innerMin = Math.max(340, Math.min(v.w, v.h) * 0.4);
-  const innerMax = Math.max(innerMin + 160, Math.min(v.w, v.h) * 0.78);
-  const outerMin = innerMax + 60;
-  const outerMax = Math.max(outerMin + 200, Math.max(v.w, v.h) * 0.78);
-  for (let i = 0; i < surroundTotal; i++) {
-    const type = types.pop();
-    if (!type) break;
-    const ang = (i / Math.max(1, surroundTotal)) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
-    const inner = i < innerCount;
-    const pt = ringSpawnPoint(ang, inner ? innerMin : outerMin, inner ? innerMax : outerMax);
-    if (!pt) { types.push(type); continue; }
-    spawnEnemy(type, (i % 14) * 55 + Math.random() * 60, false, pt);
-  }
-  for (const type of types) {
-    spawnEnemy(type, Math.random() * 900, true);
+  // 均匀分区刷新；全部保持蛰伏，避免开局冲杀安全区
+  for (let i = 0; i < types.length; i++) {
+    spawnEnemy(types[i], Math.random() * 900, true);
   }
 
   // 不再有单独的 Boss 波：Boss 与普通小怪同时出现在同一张地图
@@ -3211,6 +3428,7 @@ function farSpawnPoint(minDist) {
       const x = cx + 90 + Math.random() * Math.max(1, cw - 180);
       const y = cy + 90 + Math.random() * Math.max(1, ch - 180);
       if (Math.hypot(x - p.x, y - p.y) < minDist) continue;
+      if (S.safeZone && Math.hypot(x - S.safeZone.x, y - S.safeZone.y) < S.safeZone.r + 110) continue;
       if (hitsWall(x, y, 34)) continue;
       return { x, y };
     }
@@ -3219,6 +3437,7 @@ function farSpawnPoint(minDist) {
     const x = 100 + Math.random() * (map.w - 200);
     const y = 100 + Math.random() * (map.h - 200);
     if (Math.hypot(x - p.x, y - p.y) < minDist * 0.8) continue;
+    if (S.safeZone && Math.hypot(x - S.safeZone.x, y - S.safeZone.y) < S.safeZone.r + 110) continue;
     if (!hitsWall(x, y, 34)) return { x, y };
   }
   return null;
@@ -3278,6 +3497,10 @@ function spawnEnemy(type, delay = 0, far = false, at = null) {
       if (!hitsWall(x, y, 26)) break;
       if (tries === 29) { x = v.l + Math.random() * v.w; y = v.t - 120; }
     }
+  }
+  if (S.safeZone && Math.hypot(x - S.safeZone.x, y - S.safeZone.y) < S.safeZone.r + 110) {
+    const fp = farSpawnPoint(S.safeZone.r + 130);
+    if (fp) { x = fp.x; y = fp.y; }
   }
   const waveScale = 1 + S.wave * 0.06;
   const base = { x, y, type, delay: delay / 1000, age: 0, fireCd: 1.5 + Math.random() * 1.5, hitFlash: 0 };
@@ -3361,12 +3584,70 @@ function triggerBomb() {
 // ============================================================
 //  玩家普通射击
 // ============================================================
+function towerInsideSafe() {
+  if (!S.safeZone || !S.player) return false;
+  return Math.hypot(S.player.x - S.safeZone.x, S.player.y - S.safeZone.y) < S.safeZone.r;
+}
+function startTowerReload(manual) {
+  const t = S.tower;
+  if (!t || t.reloading || t.broken) return;
+  if (manual && t.mag >= t.magSize) return;
+  if (t.reserveLeft <= 0 && t.mag <= 0) { showSkillToast('没有备弹'); return; }
+  if (manual && t.mag > 0) { t.reserveLeft += t.mag; t.mag = 0; }
+  t.reloading = true;
+  t.reloadT = t.reload;
+  sfx(360, 0.08, 'triangle', 0.025);
+  updateTowerHud();
+  showSkillToast(`换弹 ${t.reload.toFixed(1)}s`);
+}
+function updateTowerState(dt) {
+  const t = S.tower;
+  if (!t) return;
+  if (t.reloading) {
+    t.reloadT -= dt;
+    if (t.reloadT <= 0) {
+      const take = Math.min(t.magSize, t.reserveLeft);
+      t.mag = take;
+      t.reserveLeft -= take;
+      t.reloading = false;
+      t.reloadT = 0;
+      showSkillToast(`换弹完成 · 弹夹 ${t.mag}`);
+    }
+  }
+  if (S.safeZone && towerInsideSafe() && t.durability < t.durabilityMax) {
+    t.durability = Math.min(t.durabilityMax, t.durability + dt * 8);
+    if (t.durability > 0) t.broken = false;
+  }
+  updateTowerHud();
+}
+function towerSound(t) {
+  const mult = t.soundMul || 1;
+  if (t.sound === 'peregrine') { sfx(120, 0.18, 'sawtooth', 0.07 * mult); setTimeout(() => sfx(70, 0.22, 'triangle', 0.05 * mult), 40); }
+  else if (t.sound === 'lynx') { sfx(180, 0.07, 'square', 0.055 * mult); setTimeout(() => sfx(110, 0.09, 'square', 0.035 * mult), 60); }
+  else if (t.sound === 'hive') { sfx(620, 0.025, 'square', 0.018 * mult); }
+  else if (t.sound === 'vesta') { sfx(95, 0.2, 'sine', 0.06 * mult); setTimeout(() => sfx(55, 0.25, 'triangle', 0.04 * mult), 80); }
+  else { sfx(900, 0.06, 'triangle', 0.035 * mult); setTimeout(() => sfx(1400, 0.04, 'square', 0.018 * mult), 30); }
+}
 function playerShoot(now) {
   if (S.burrowTimer > 0) return;
+  const t = S.tower;
+  if (!t) return;
+  if (t.broken) { if (!S.safeWarnAt || now - S.safeWarnAt > 1200) { S.safeWarnAt = now; showSkillToast('炮塔损坏 · 回安全区整备'); } return; }
+  if (t.reloading) return;
+  if (towerInsideSafe()) {
+    if (!S.safeWarnAt || now - S.safeWarnAt > 1200) { S.safeWarnAt = now; showSkillToast('安全区内无法开火'); }
+    return;
+  }
+  if (t.mag <= 0) {
+    if (t.reserveLeft > 0) startTowerReload(false); else if (!S.safeWarnAt || now - S.safeWarnAt > 1200) { S.safeWarnAt = now; showSkillToast('弹药耗尽'); }
+    return;
+  }
   const rapidMult = Math.pow(1.5, S.rapidStacks || 0);
-  const cd = (S.buffs.fireRate > 0 ? PLAYER_SHOT_CD_FAST : PLAYER_SHOT_CD) / rapidMult;
-  if (now - S.lastShot < cd * 1000) return;
+  const cd = t.interval * 1000 / rapidMult * (S.buffs.fireRate > 0 ? 0.75 : 1);
+  if (now - S.lastShot < cd) return;
   S.lastShot = now;
+  t.mag -= 1;
+  t.shots += 1;
 
   const p = S.player;
   const mw = mouseWorld();
@@ -3375,29 +3656,52 @@ function playerShoot(now) {
   const baseAngle = Math.atan2(dy, dx);
   p.angle = baseAngle;
 
-  const count = 1 + (S.spreadStacks || 0) + (S.buffs.spread > 0 ? 2 : 0);
-  const spreadStep = 0.14;
+  const extra = (S.spreadStacks || 0) + (S.buffs.spread > 0 ? 2 : 0);
+  const count = Math.max(1, (t.pellets || 1) + extra);
+  const spreadRad = (t.spread / 100) * 0.16 * (S.focusActive ? 0.45 : 1);
+  const towerBullet = t.bulletType || 'normal';
 
   for (let i = 0; i < count; i++) {
-    const off = count === 1 ? 0 : (i - (count - 1) / 2) * spreadStep;
+    const off = (i - (count - 1) / 2) * (count > 1 ? spreadRad / Math.max(1, count - 1) : 0) + (Math.random() - 0.5) * spreadRad * 0.55;
     const a = baseAngle + off;
     const nx = Math.cos(a), ny = Math.sin(a);
     S.pBullets.push({
       x: p.x + nx * (p.r + 4), y: p.y + ny * (p.r + 4),
-      vx: nx * 760, vy: ny * 760, r: 3.5, life: 999,
-      damage: BULLET_DAMAGE, color: '#ffd166', echo: false
+      vx: nx * t.bulletSpeed, vy: ny * t.bulletSpeed, r: towerBullet === 'grenade' ? 5 : (towerBullet === 'shotgun' ? 2.8 : 3.4), life: 999,
+      damage: t.damage, color: t.color, echo: false, towerBullet: true, towerId: t.id,
+      pierce: t.pierce || 0, explosive: !!t.explosive,
+      explosionRadius: t.explosionRadius || 0, explosionDamage: t.explosionDamage || 0,
+      closeMul: t.closeMul || 1, critMul: t.critMul || 1, slow: !!t.slow, burn: !!t.burn, mark: !!t.mark,
+      hitRefs: []
     });
   }
 
   const nx = Math.cos(baseAngle), ny = Math.sin(baseAngle);
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 3; i++) {
     S.particles.push({
       x: p.x + nx * (p.r + 2), y: p.y + ny * (p.r + 2),
-      vx: nx * 80 + (Math.random() - .5) * 80, vy: ny * 80 + (Math.random() - .5) * 80,
-      life: .15, maxLife: .15, color: '255,209,102', size: 2 + Math.random() * 2
+      vx: nx * (60 + Math.random() * 60), vy: ny * (60 + Math.random() * 60),
+      life: .16, maxLife: .16, color: '255,209,120', size: 2 + Math.random() * 2
     });
   }
-  sfx(count > 1 ? 540 : 620, 0.04, 'square', 0.012);
+  S.shake = Math.max(S.shake || 0, (t.spread / 100) * 8 + Math.min(6, t.damage * 0.06));
+  S.muzzleFlash = Math.max(S.muzzleFlash || 0, 0.07);
+  towerSound(t);
+
+  if (Math.random() < Math.min(0.5, t.muzzleK * (t.pellets || 1))) {
+    t.durability -= 1;
+    if (t.durability <= 0) {
+      t.durability = 0;
+      t.broken = true;
+      S.banner = { text: '炮塔损坏 · 回安全区整备', life: 1.2 };
+      sfx(90, 0.3, 'sawtooth', 0.06);
+    } else {
+      showSkillToast(`炮口损坏 · 耐久 ${t.durability}`);
+    }
+  }
+  if (t.mag <= 0) startTowerReload(false);
+  S.singleFireQueued = false;
+  updateTowerHud();
 }
 
 // ============================================================
@@ -3586,6 +3890,7 @@ function updateKnives(dt) {
     for (let j = S.enemies.length - 1; j >= 0; j--) {
       const en = S.enemies[j];
       if (en.delay > 0) continue;
+      if (b.hitRefs && b.hitRefs.includes(en)) continue;
       
       const dx = k.x - en.x, dy = k.y - en.y;
       const rr = k.r + en.r;
@@ -4170,10 +4475,41 @@ function updateBoss(en, dt) {
 // ============================================================
 //  更新
 // ============================================================
+function towerExplode(b, x, y) {
+  const r = b.explosionRadius || 72;
+  const dmg = b.explosionDamage || Math.max(4, b.damage * 0.5);
+  const victims = S.enemies.slice();
+  for (const en of victims) {
+    if (en.delay > 0) continue;
+    const d = Math.hypot(en.x - x, en.y - y);
+    if (d > r + en.r) continue;
+    en.hp -= dmg; en.hitFlash = 0.12; en.dormant = false;
+    if (b.slow) en.slowT = Math.max(en.slowT || 0, 1.4);
+    if (en.hp <= 0) {
+      const idx = S.enemies.indexOf(en);
+      if (idx >= 0) killEnemy(idx, 0.4);
+    }
+  }
+  for (let k = 0; k < 22; k++) {
+    const a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * 220;
+    S.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .4, maxLife: .4, color: '255,157,92', size: 2 + Math.random() * 3 });
+  }
+  S.particles.push({ x, y, vx: 0, vy: 0, life: .35, maxLife: .35, color: '255,157,92', size: r, ring: true });
+  S.shake = Math.max(S.shake || 0, 7);
+  sfx(60, 0.28, 'sawtooth', 0.055);
+  if (b.cluster > 0) {
+    for (let i = 0; i < b.cluster; i++) {
+      const a = Math.random() * Math.PI * 2, d = 24 + Math.random() * r * 0.7;
+      setTimeout(() => towerExplode({ explosionRadius: r * 0.55, explosionDamage: dmg * 0.45, slow: b.slow }, x + Math.cos(a) * d, y + Math.sin(a) * d), 90 + i * 70);
+    }
+  }
+}
 function update(dt) {
   const now = performance.now();
   S.gameTime += dt;
   updateCardStackTimers(dt);
+  updateTowerState(dt);
+  if (S.mobileTowerSniper) S.focusActive = true;
   const p = S.player;
 
   // 手机右摇杆：把瞄准方向换算成鼠标世界坐标（带一点角度平滑）
@@ -4285,7 +4621,7 @@ function update(dt) {
   const dirY = inLen > 0.0001 ? inY / inLen : 0;
   if (stickMag < 0.08) stickMag = 0;
 
-  const speedCap = PLAYER_MAX_SPEED * (S.focusActive ? FOCUS_SPEED_MULT : 1);
+  const speedCap = PLAYER_MAX_SPEED * (S.focusActive ? FOCUS_SPEED_MULT : 1) * (S.tower ? (S.tower.moveMul || 1) : 1);
   let tvx = 0, tvy = 0;
   if (stickMag > 0.001) {
     tvx = dirX * speedCap * Math.min(1, stickMag);
@@ -4344,8 +4680,14 @@ function update(dt) {
   S.history.push({ t: now, x: p.x, y: p.y });
   while (S.history.length && now - S.history[0].t > 3000) S.history.shift();
 
-  const canFire = MOBILE ? (touchAim.active && touchAim.mag > 0.16) : true;
-  if (!S.sniperMode && !S.isChargingMelee && canFire) playerShoot(now);
+  let towerTrigger = false;
+  if (S.tower) {
+    if (S.tower.mode === 'single') towerTrigger = !!S.singleFireQueued;
+    else towerTrigger = MOBILE ? (touchAim.active && touchAim.mag > 0.16) : !!S.mouseHeld;
+  } else {
+    towerTrigger = MOBILE ? (touchAim.active && touchAim.mag > 0.16) : true;
+  }
+  if (!S.sniperMode && !S.isChargingMelee && towerTrigger) playerShoot(now);
 
   updateKnives(dt);
 
@@ -4390,6 +4732,12 @@ function update(dt) {
     en.age += dt;
     if (en.delay > 0) { en.delay -= dt; continue; }
     if (en.hitFlash > 0) en.hitFlash -= dt;
+    if (en.burnT > 0) {
+      en.burnT -= dt;
+      en.hp -= 4 * dt;
+      if (Math.random() < dt * 8) S.particles.push({ x: en.x + (Math.random() - .5) * en.r, y: en.y + (Math.random() - .5) * en.r, vx: 0, vy: -30, life: .25, maxLife: .25, color: '255,157,92', size: 2 });
+      if (en.hp <= 0) { killEnemy(i, 0.25); continue; }
+    }
     const tgt = netNearestPlayer(en);
 
     // 远处刷出的怪在玩家靠近或受伤前保持蛰伏，迫使玩家走遍地图
@@ -4402,6 +4750,7 @@ function update(dt) {
     if (en.type === 'boss') { updateBoss(en, dt); continue; }
 
     let speedMul = 1;
+    if (en.slowT > 0) { en.slowT -= dt; speedMul *= 0.9; }
     for (const e of S.echoes) { if (Math.hypot(en.x - e.x, en.y - e.y) < SLOW_RADIUS) { speedMul = 0.5; break; } }
     if (en.pushSlow > 0) { en.pushSlow -= dt; speedMul *= (en.pushSlowFactor || 0.6); }
 
@@ -4472,6 +4821,14 @@ function update(dt) {
     if (!tgtImmune && pd < en.r + tgt.r) {
       if (tgt === S.player) hurtPlayer(); else hurtGuestPlayer();
       en.x -= nx * 40; en.y -= ny * 40;
+    }
+  }
+  if (S.safeZone) {
+    for (const en of S.enemies) {
+      const dx = en.x - S.safeZone.x, dy = en.y - S.safeZone.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const minD = S.safeZone.r + en.r;
+      if (d < minD) { en.x = S.safeZone.x + dx / d * minD; en.y = S.safeZone.y + dy / d * minD; }
     }
   }
 
@@ -4548,6 +4905,13 @@ function update(dt) {
         finalDamage = b.damage * critMult;
       }
 
+      if (b.closeMul && S.player && Math.hypot(en.x - S.player.x, en.y - S.player.y) < 180) finalDamage *= b.closeMul;
+      if (en.markT > 0 && b.towerBullet) { finalDamage *= 1.2; en.markT = 0; }
+      if (b.towerId === 'peregrine' && b.critMul > 1) finalDamage *= b.critMul;
+      if (b.hitRefs) b.hitRefs.push(en);
+      if (b.slow) en.slowT = Math.max(en.slowT || 0, 1.4);
+      if (b.burn) en.burnT = Math.max(en.burnT || 0, 3);
+      if (b.mark) en.markT = 4;
       en.hp -= finalDamage; en.hitFlash = 0.12;
 
       if (b.isSniper) {
@@ -4570,6 +4934,8 @@ function update(dt) {
         }
       }
       if (en.hp <= 0) killEnemy(hitIdx, b.echo ? 0.8 : 0.4);
+      if (b.explosive) { towerExplode(b, b.x, b.y); S.pBullets.splice(i, 1); continue; }
+      if (b.pierce > 0) { b.pierce -= 1; continue; }
       S.pBullets.splice(i, 1);
       continue;
     }
@@ -4577,6 +4943,7 @@ function update(dt) {
     if (wallT <= 1) {
       b.x = sx + (b.x - sx) * wallT;
       b.y = sy + (b.y - sy) * wallT;
+      if (b.explosive) towerExplode(b, b.x, b.y);
       for (let k = 0; k < 4; k++) {
         const a = Math.random() * Math.PI * 2, sp = 30 + Math.random() * 90;
         S.particles.push({ x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.18, maxLife: 0.18, color: '255,209,102', size: 1.5 + Math.random() * 1.5 });
@@ -4921,6 +5288,8 @@ function render() {
   ctx.scale(zoom, zoom);
   ctx.translate(-S.cam.x, -S.cam.y);
   drawMap();
+  drawSafeZone();
+  drawCraftZone();
 
   // 冲击波（底层）
   for (const sw of S.shockwaves) {
@@ -6412,7 +6781,8 @@ window.addEventListener('keydown', (e) => {
       e.preventDefault();
       return;
     }
-    if (k === KEYBINDS.toggleSniper && !e.repeat) { cardReloadSniper(); e.preventDefault(); return; }
+    if (k === KEYBINDS.toggleSniper && !e.repeat) { startTowerReload(true); e.preventDefault(); return; }
+    if (k === 't' && !e.repeat) { cardReloadSniper(); e.preventDefault(); return; }
     if (k === KEYBINDS.sniperShoot && !e.repeat) { if (S.sniperMode) sniperShoot(); e.preventDefault(); return; }
     if (k === KEYBINDS.blow && !e.repeat) { cardUseBomb(); e.preventDefault(); return; }
     const ci = cardKeyIndex(k);
@@ -6435,7 +6805,8 @@ window.addEventListener('keydown', (e) => {
   }
 
   if (k === KEYBINDS.spawnEcho && !e.repeat) spawnEcho();
-  if (k === KEYBINDS.toggleSniper && !e.repeat) toggleSniper();
+  if (k === KEYBINDS.toggleSniper && !e.repeat) startTowerReload(true);
+  if (k === 't' && !e.repeat) toggleSniper();
   if (k === KEYBINDS.sniperShoot && !e.repeat) sniperShoot();
   if (k === KEYBINDS.blow && !e.repeat) triggerBomb();
   if (k === KEYBINDS.summonPet && !e.repeat) summonPets();
@@ -6494,7 +6865,9 @@ canvas.addEventListener('mousedown', (e) => {
       const hit = cardIconAt(sp.x, sp.y);
       if (hit >= 0) { cardDrag = { from: hit, startX: sp.x, startY: sp.y, dragging: false, target: hit }; return; }
       if (craftClickAt(sp.x, sp.y)) return;
-      startCardMeleeCharge();
+      if (e.shiftKey && cardMeleeTotal() >= 2) { startCardMeleeCharge(); return; }
+      S.mouseHeld = true;
+      if (S.tower && S.tower.mode === 'single') S.singleFireQueued = true;
       return;
     }
     if (e.button === 2 && S.sniperMode) sniperShoot();
@@ -6503,9 +6876,12 @@ canvas.addEventListener('mousedown', (e) => {
   if (e.button === 0) {
     if (S.sniperMode) {
       S.focusActive = true;           // 狙击：左键放慢移速、提高精度
-    } else if (S.meleeUnlocked && S.meleeCd <= 0 && S.meleeCount >= 2) {
+    } else if (e.shiftKey && S.meleeUnlocked && S.meleeCd <= 0 && S.meleeCount >= 2) {
       S.isChargingMelee = true;
       S.meleeCharge = 0;
+    } else {
+      S.mouseHeld = true;
+      if (S.tower && S.tower.mode === 'single') S.singleFireQueued = true;
     }
   } else if (e.button === 2) {
     if (S.sniperMode) sniperShoot();   // 狙击：右键单发（每发独立冷却）
@@ -6515,6 +6891,7 @@ canvas.addEventListener('mousedown', (e) => {
 canvas.addEventListener('mouseup', (e) => {
   if (MOBILE) return;
   if (e.button === 0) {
+    S.mouseHeld = false;
     if (S.cardMode) {
       if (cardDrag) { finishCardDrag(); return; }
       if (S.isChargingMelee) throwCardMelee();
@@ -6529,7 +6906,7 @@ canvas.addEventListener('mouseup', (e) => {
 });
 
 window.addEventListener('mouseup', (e) => {
-  if (e.button === 0 && S.sniperMode) S.focusActive = false;
+  if (e.button === 0) { S.mouseHeld = false; if (S.sniperMode) S.focusActive = false; }
 });
 
 canvas.addEventListener('mouseleave', () => hideCardTip());
@@ -6620,9 +6997,18 @@ document.querySelectorAll('.mSkill').forEach((b) => { mSkillEls[b.dataset.skill]
 const mSub = (name) => (mSkillEls[name] ? mSkillEls[name].querySelector('.sub') : null);
 let _mobileHudKey = '';
 
+function toggleMobileTowerSniper() {
+  if (!S.tower || S.tower.id !== 'peregrine') return;
+  S.mobileTowerSniper = !S.mobileTowerSniper;
+  S.focusActive = S.mobileTowerSniper;
+  showSkillToast(S.mobileTowerSniper ? '游隼精准模式 · 短按发射，长按2秒退出' : '退出精准模式');
+  sfx(S.mobileTowerSniper ? 1300 : 500, 0.08, 'triangle', 0.025);
+}
+
 function bindJoystick(el, state) {
   const knob = el.querySelector('.joyKnob');
   let pid = null, cx = 0, cy = 0, radius = 48;
+  let aimHoldTimer = null, aimHoldAt = 0, aimHoldFired = false;
   function apply(x, y) {
     const sp = toStagePoint(x, y);
     let dx = sp.x - cx, dy = sp.y - cy;
@@ -6646,6 +7032,13 @@ function bindJoystick(el, state) {
     state.active = true;
     el.classList.add('active');
     apply(e.clientX, e.clientY);
+    if (el === joyAimEl) {
+      aimHoldAt = performance.now(); aimHoldFired = false;
+      if (aimHoldTimer) clearTimeout(aimHoldTimer);
+      if (S.tower && S.tower.id === 'peregrine') {
+        aimHoldTimer = setTimeout(() => { aimHoldFired = true; toggleMobileTowerSniper(); }, 2000);
+      }
+    }
   });
   el.addEventListener('pointermove', (e) => {
     if (e.pointerId !== pid || !state.active) return;
@@ -6654,6 +7047,12 @@ function bindJoystick(el, state) {
   });
   function end(e) {
     if (e.pointerId !== pid) return;
+    if (el === joyAimEl) {
+      if (aimHoldTimer) { clearTimeout(aimHoldTimer); aimHoldTimer = null; }
+      const held = performance.now() - aimHoldAt;
+      if (!aimHoldFired && held < 420 && S.tower && (S.tower.mode === 'single' || S.mobileTowerSniper)) S.singleFireQueued = true;
+      aimHoldFired = false;
+    }
     pid = null;
     state.active = false; state.x = 0; state.y = 0; state.mag = 0;
     el.classList.remove('active');
@@ -6665,6 +7064,7 @@ function bindJoystick(el, state) {
 }
 bindJoystick(joyMoveEl, touchMove);
 bindJoystick(joyAimEl, touchAim);
+document.getElementById('mobileReload')?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (S.running && !S.paused) startTowerReload(true); });
 
 function resetTouchControls() {
   touchMove.active = false; touchAim.active = false;
@@ -6777,8 +7177,58 @@ updateMobileHUD();
 // ============================================================
 //  界面
 // ============================================================
+let towerDraft = null;
+function towerById(id) { return TOWER_TEMPLATES.find(t => t.id === id) || TOWER_TEMPLATES[0]; }
+function ensureTowerDraft() {
+  if (!towerDraft) towerDraft = loadTowerLoadout();
+}
+function towerStatSummary(t) {
+  return `${t.mode === 'auto' ? '连发' : '单发'} · 散射 ${Math.round(t.spread)} · 视野 ${Math.round(t.vision)}% · 弹夹 ${t.magSize} · 间隔 ${t.interval.toFixed(2)}s · 伤害 ${t.damage.toFixed(1)} · 耐久 ${t.durability} · 初速 ${Math.round(t.bulletSpeed)}`;
+}
+function renderTowerSetup() {
+  ensureTowerDraft();
+  const base = towerById(towerDraft.towerId);
+  const specs = TOWER_SPECIALS[base.id] || [];
+  const spec = specs.find(s => s.id === towerDraft.specId) || specs[0];
+  const gen = GENERAL_TALENTS.find(g => g.id === towerDraft.generalId) || GENERAL_TALENTS[0];
+  const built = buildTower({ towerId: base.id, specId: spec.id, generalId: gen.id });
+  const towerCards = TOWER_TEMPLATES.map(t => `<button class="towerCard ${t.id === base.id ? 'on' : ''}" data-action="towerChoose" data-tower="${t.id}"><b>${t.name}</b><span>${t.mode === 'auto' ? '连发' : '单发'} · ${t.magSize}发弹夹<br>伤害 ${t.damage} · 备弹 ${t.reserve}<br>散射 ${t.spread} · 视野 ${t.vision}%</span></button>`).join('');
+  const specCards = specs.map(x => `<button class="talentBtn ${x.id === spec.id ? 'on' : ''}" data-action="towerSpec" data-spec="${x.id}"><b>${x.name}</b><span>${x.desc}</span></button>`).join('');
+  const talentCards = GENERAL_TALENTS.map(x => `<button class="talentBtn ${x.id === gen.id ? 'on' : ''}" data-action="towerTalent" data-talent="${x.id}"><b>${x.name}</b><span>${x.desc}</span></button>`).join('');
+  overlay.innerHTML = `
+    <div class="towerWrap">
+      <h2>炮塔整备</h2>
+      <p class="sub">选择炮塔 → 炮塔专精三选一 → 通用天赋 → 进入安全区。炮塔在安全区内无法开火。</p>
+      <h3>炮塔</h3>
+      <div class="towerGrid">${towerCards}</div>
+      <h3>炮塔专精 · 三选一</h3>
+      <div class="talentGrid">${specCards}</div>
+      <h3>通用天赋 · 七选一</h3>
+      <div class="talentGrid">${talentCards}</div>
+      <div class="towerSummary">
+        <b style="color:#7ef9d0">${built.name}</b> · ${built.general.name} · ${built.spec.name}<br>
+        ${towerStatSummary(built)}<br>
+        总备弹 ${built.reserveLeft} · 换弹 ${built.reload.toFixed(2)}s · 炮口损坏系数 ${(built.muzzleK * 100).toFixed(4)}%/发 · 弹种：${built.bulletType}
+      </div>
+      <div class="mpActions" style="margin-top:14px">
+        <button data-action="towerBegin">进入安全区</button>
+        <button data-action="towerBack" class="secondary">返回开始界面</button>
+      </div>
+    </div>
+  `;
+  overlay.classList.remove('hidden');
+  overlay.classList.add('scroll');
+  overlay.classList.remove('start-mode');
+  currentUI = 'tower';
+}
+function showTowerSetup() {
+  ensureTowerDraft();
+  renderTowerSetup();
+}
+
 function showStart() {
   currentUI = 'start';
+  overlay.style.display = '';
   overlay.classList.add('start-mode');
   overlay.classList.remove('scroll');
   overlay.innerHTML = `
@@ -6790,11 +7240,20 @@ function showStart() {
       <div id="startNameRow"><span>名字（房主）</span><input id="playerName" maxlength="12" autocomplete="off" spellcheck="false" placeholder="玩家名字"></div>
       <button id="startBtn" data-action="start">开 始</button>
       <button id="startMulti" data-action="multiplayer">多 人 · 开 房 间</button>
+      <button id="startTower" data-action="towerSetup">炮 塔 · 天 赋</button>
       <div id="startGuestRow"><span>访客</span><input id="guestCode" maxlength="6" autocomplete="off" spellcheck="false" placeholder="输入房间号"><button data-action="guestJoin">直接加入</button></div>
       ${MOBILE ? '' : '<button id="debugToggle" data-action="debug">调试模式：直接进入卡槽 · 关</button>'}
       <div id="changelog" aria-label="更新日志">
-        <div class="clHead"><span>更新日志</span><span>v30</span></div>
+        <div class="clHead"><span>更新日志</span><span>v32</span></div>
         <div class="clList">
+          <div class="clItem">
+            <div class="clTop"><b>v32</b><span>2026-12-02</span></div>
+            <p>安全区缩小到地图最短边的 12%，改为高亮绿色；合成台周围新增半径 150 的黄色开放“合成区”，玩家与怪物均可进入，不限制开火，进入黄圈即可交互。</p>
+          </div>
+          <div class="clItem">
+            <div class="clTop"><b>v31</b><span>2026-12-02</span></div>
+            <p>新增五座可选炮塔与开局天赋整备：单发/连发、散射、初始视野、有限弹夹/总备弹、R 换弹、伤害/初速、炮口损坏与耐久、穿甲/霰弹/榴弹/穿透弹；安全区、均匀分区刷怪与安全区禁火；手机游隼长按2秒精准模式、换弹按钮；合成台改为圆角矩形。</p>
+          </div>
           <div class="clItem">
             <div class="clTop"><b>v30</b><span>2026-11-30</span></div>
             <p>射速与三向散射改为逐层独立计时：射速每层 8 秒，散射每层 6 秒；每层到期后单独消失，效果不会永久保留。技能图标显示剩余最短时间。</p>
@@ -7648,7 +8107,27 @@ overlay.addEventListener('click', (e) => {
   if (!btn) return;
   const act = btn.dataset.action;
 
-  if (act === 'guestJoin') {
+  if (act === 'towerSetup') { showTowerSetup(); return; }
+  if (act === 'towerChoose') {
+    towerDraft.towerId = btn.dataset.tower;
+    const specs = TOWER_SPECIALS[towerDraft.towerId] || [];
+    towerDraft.specId = specs[0] ? specs[0].id : '';
+    renderTowerSetup(); return;
+  }
+  if (act === 'towerSpec') { towerDraft.specId = btn.dataset.spec; renderTowerSetup(); return; }
+  if (act === 'towerTalent') { towerDraft.generalId = btn.dataset.talent; renderTowerSetup(); return; }
+  if (act === 'towerBegin') {
+    saveTowerLoadout(towerDraft);
+    tryForceLandscape();
+    overlay.classList.add('hidden');
+    initAudio();
+    resize();
+    initGame();
+    lastTs = 0; currentUI = 'playing';
+    return;
+  }
+  if (act === 'towerBack') { showStart(); return; }
+    if (act === 'guestJoin') {
     const gc = document.getElementById('guestCode');
     guestQuickJoin(gc ? gc.value : '');
     return;
@@ -7669,7 +8148,7 @@ overlay.addEventListener('click', (e) => {
   if (act === 'debug') { toggleDebugMode(); return; }
   if (act === 'start' || act === 'restart') {
     tryForceLandscape();
-    initAudio(); overlay.classList.add('hidden'); resize(); initGame(); lastTs = 0; currentUI = 'playing';
+    showTowerSetup();
   } else if (act === 'startScreen') { S.running = false; S.over = true; S.paused = false; showStart(); }
   else if (act === 'settings') showSettings('start');
   else if (act === 'settingsGameOver') showSettings('gameover');
