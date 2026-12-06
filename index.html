@@ -860,7 +860,7 @@ function buildTower(l) {
   t.soundMul = mods.soundMul || 1;
   t.durabilityMax = t.durability;
   t.turn = base.turn || 150;
-  t.mg = t.mode === 'single' ? { fireCd: 0, acquireCd: 0, target: null, mag: 2000, magSize: 2000, mags: 0, interval: 0.13, retarget: 1, damage: 2, speed: 1200, range: 260, spread: 0.1745 } : null;
+  t.mg = t.mode === 'single' ? { fireCd: 0, acquireCd: 0, target: null, mag: 2000, magSize: 2000, mags: 0, interval: 0.13, retarget: 1, damage: 2, speed: 1200, range: 260, spread: 0.1745, extend: 0, extendTarget: 0 } : null;
   t.mag = t.magSize;
   t.reserveLeft = t.reserve;
   t.broken = false;
@@ -4034,15 +4034,18 @@ function updateTowerSecondary(dt) {
   const t = S.tower;
   if (!t || !t.mg || t.broken || towerInsideSafe() || !S.running || S.paused || S.over) return;
   const mg = t.mg;
+  mg.extend += (mg.extendTarget - mg.extend) * Math.min(1, dt * 12);
   if (mg.mag <= 0) {
     if (mg.mags > 0) {
       mg.mags -= 1;
       mg.mag = mg.magSize;
       mg.target = null;
+      mg.extendTarget = 0;
       mg.acquireCd = mg.retarget;
       showSkillToast(`机枪换弹夹 · 备用 ${mg.mags}`);
       updateTowerHud();
     } else {
+      mg.target = null; mg.extendTarget = 0; mg.acquireCd = mg.retarget;
       return;
     }
   }
@@ -4050,10 +4053,11 @@ function updateTowerSecondary(dt) {
   if (target) {
     const dx = target.x - S.player.x, dy = target.y - S.player.y;
     if (!S.enemies.includes(target) || target.hp <= 0 || target.delay > 0 || target.dormant || Math.hypot(dx, dy) > mg.range) {
-      target = null; mg.target = null; mg.acquireCd = mg.retarget;
+      target = null; mg.target = null; mg.acquireCd = mg.retarget; mg.extendTarget = 0;
     }
   }
   if (!target) {
+    mg.extendTarget = 0;
     if (mg.acquireCd > 0) { mg.acquireCd = Math.max(0, mg.acquireCd - dt); return; }
     let best = mg.range * mg.range;
     for (const en of S.enemies) {
@@ -4064,17 +4068,24 @@ function updateTowerSecondary(dt) {
     }
     if (!target) { mg.acquireCd = 0.15; return; }
     mg.target = target;
-    mg.fireCd = 0;
+    mg.extendTarget = 1;
+    mg.fireCd = 0.25;
   }
   mg.fireCd -= dt;
   if (mg.fireCd > 0) return;
+  if (mg.extend < 0.85) return;
   mg.fireCd = mg.interval;
   const p = S.player;
   const base = Math.atan2(target.y - p.y, target.x - p.x);
   const a = base + (Math.random() - 0.5) * mg.spread;
   const nx = Math.cos(a), ny = Math.sin(a);
+  const mgLocalX = -p.r * 0.55;
+  const mgLocalY = -(8 + (30 - 8) * (mg.extend || 0));
+  const ca = Math.cos(p.angle), sa = Math.sin(p.angle);
+  const mgX = p.x + mgLocalX * ca - mgLocalY * sa;
+  const mgY = p.y + mgLocalX * sa + mgLocalY * ca;
   S.pBullets.push({
-    x: p.x + nx * (p.r + 5), y: p.y + ny * (p.r + 5),
+    x: mgX, y: mgY,
     vx: nx * mg.speed, vy: ny * mg.speed, r: 2.4, life: 999,
     damage: mg.damage, color: '#ffd166', echo: false, towerBullet: true, towerId: 'mg',
     pierce: 0, explosive: false, hitRefs: []
@@ -4090,10 +4101,12 @@ function updateTowerSecondary(dt) {
       mg.mags -= 1;
       mg.mag = mg.magSize;
       mg.target = null;
+      mg.extendTarget = 0;
       mg.acquireCd = mg.retarget;
       showSkillToast(`机枪换弹夹 · 备用 ${mg.mags}`);
       updateTowerHud();
     } else {
+      mg.target = null; mg.extendTarget = 0; mg.acquireCd = mg.retarget;
       showSkillToast('机枪弹夹耗尽 · 合成台购买');
     }
   }
@@ -4151,16 +4164,6 @@ function playerShoot(now) {
     });
   }
 
-  const nx = Math.cos(baseAngle), ny = Math.sin(baseAngle);
-  for (let i = 0; i < 3; i++) {
-    S.particles.push({
-      x: p.x + nx * (p.r + 2), y: p.y + ny * (p.r + 2),
-      vx: nx * (60 + Math.random() * 60), vy: ny * (60 + Math.random() * 60),
-      life: .16, maxLife: .16, color: '255,209,120', size: 2 + Math.random() * 2
-    });
-  }
-  S.shake = Math.max(S.shake || 0, (t.spread / 100) * 8 + Math.min(6, t.damage * 0.06));
-  S.muzzleFlash = Math.max(S.muzzleFlash || 0, 0.07);
   towerSound(t);
 
   if (Math.random() < Math.min(0.5, t.muzzleK * (t.pellets || 1))) {
@@ -6975,11 +6978,48 @@ function drawPlayer() {
   ctx.fillStyle = S.sniperMode ? '#eaf6ff' : (S.isChargingMelee ? '#5fb8ff' : '#e8ecf5');
   ctx.strokeStyle = '#0a0b10'; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(p.angle);
+  ctx.fillStyle = '#0a0b10';
+  ctx.strokeStyle = 'rgba(215,230,245,.7)';
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(p.x + Math.cos(p.angle) * (p.r - 2), p.y + Math.sin(p.angle) * (p.r - 2));
-  ctx.lineTo(p.x + Math.cos(p.angle + 2.5) * p.r * .55, p.y + Math.sin(p.angle + 2.5) * p.r * .55);
-  ctx.lineTo(p.x + Math.cos(p.angle - 2.5) * p.r * .55, p.y + Math.sin(p.angle - 2.5) * p.r * .55);
-  ctx.closePath(); ctx.fillStyle = '#0a0b10'; ctx.fill();
+  ctx.moveTo(p.r - 4, -4.8);
+  ctx.lineTo(p.r + 42, -3);
+  ctx.lineTo(p.r + 42, 3);
+  ctx.lineTo(p.r - 4, 4.8);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(126,249,208,.38)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(p.r - 2, 0); ctx.lineTo(p.r + 39, 0); ctx.stroke();
+  if (S.tower && S.tower.mg) {
+    const mg = S.tower.mg;
+    const ext = Math.max(0, Math.min(1, mg.extend || 0));
+    const mx = -p.r * 0.55;
+    const ow = 12, oh = 22;
+    ctx.fillStyle = 'rgba(10,15,22,.98)';
+    ctx.strokeStyle = 'rgba(195,215,235,.72)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(mx - ow / 2, -oh / 2, ow, oh, 2); else ctx.rect(mx - ow / 2, -oh / 2, ow, oh);
+    ctx.fill(); ctx.stroke();
+    const innerLen = 8 + (30 - 8) * ext;
+    const innerH = 5.5 - (5.5 - 2.2) * ext;
+    ctx.fillStyle = 'rgba(255,150,55,' + (0.42 + ext * 0.55) + ')';
+    ctx.strokeStyle = 'rgba(20,16,8,.9)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.rect(mx - innerH / 2, -innerLen, innerH, innerLen);
+    ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,205,150,.85)';
+    ctx.beginPath();
+    ctx.moveTo(mx - innerH / 2, -innerLen);
+    ctx.lineTo(mx + innerH / 2, -innerLen);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawPlayerStatusAuras() {
@@ -7843,8 +7883,24 @@ function showStart() {
       <div id="startGuestRow"><span>访客</span><input id="guestCode" maxlength="6" autocomplete="off" spellcheck="false" placeholder="输入房间号"><button data-action="guestJoin">直接加入</button></div>
       ${MOBILE ? '' : '<button id="debugToggle" data-action="debug">调试模式：直接进入卡槽 · 关</button>'}
       <div id="changelog" aria-label="更新日志">
-        <div class="clHead"><span>更新日志</span><span>v37</span></div>
+        <div class="clHead"><span>更新日志</span><span>v41</span></div>
         <div class="clList">
+          <div class="clItem">
+            <div class="clTop"><b>v41</b><span>2026-12-07</span></div>
+            <p>机枪炮塔进一步向主炮塔内部安装，外框与橙色伸缩内矩形整体内移，仍保持后置、与主炮垂直的朝向。</p>
+          </div>
+          <div class="clItem">
+            <div class="clTop"><b>v40</b><span>2026-12-07</span></div>
+            <p>机枪炮塔从主炮左侧移到主炮塔后方，枪口方向改为与主炮垂直；机枪外框与主炮继续收窄；橙色伸缩内矩形从炮塔后部起步，落脚点保持在炮塔上，伸缩动画不变。</p>
+          </div>
+          <div class="clItem">
+            <div class="clTop"><b>v39</b><span>2026-12-07</span></div>
+            <p>收窄主炮口与机枪外矩形；橙色伸缩内矩形缩小并改为从炮塔本体起步，落脚点落在炮塔上，不再悬浮在主炮左侧。</p>
+          </div>
+          <div class="clItem">
+            <div class="clTop"><b>v38</b><span>2026-12-07</span></div>
+            <p>新增机枪口伸缩动画：目标死亡时内矩形缩回，锁定下一个目标时内矩形伸长变窄；机枪外矩形固定在主炮口左侧；主炮口拉长，主炮本身取消发射动画。</p>
+          </div>
           <div class="clItem">
             <div class="clTop"><b>v37</b><span>2026-12-06</span></div>
             <p>机枪改为2000发单弹夹、初始1弹夹、锁定目标间隔1秒、射击0.13秒、伤害2、左右5°散射；各弹种独立价格购买备弹；机枪弹夹2000分，激光器降至2000分；合成台新增左侧方形透明成功/失败提示，并显示弹种价格表。</p>
