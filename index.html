@@ -3876,6 +3876,7 @@ function nextWave() {
   const splitters = Math.round(total * 0.15);
   const fortresses = n >= 5 ? Math.min(4, 1 + Math.floor((n - 5) / 3)) : 0;
   const regens = n >= 5 ? 1 + Math.min(3, Math.floor((n - 5) / 4)) : 0;
+  const turretMobs = n > 10 ? n : 0;
   const hunters = n >= 2 ? Math.max(0, total - Math.round(total * 0.45) - shooters - splitters - fortresses) : 0;
   const trackers = Math.max(0, total - shooters - splitters - hunters - fortresses);
 
@@ -3887,6 +3888,7 @@ function nextWave() {
   for (let i = 0; i < hunters; i++) types.push('hunter');
   for (let i = 0; i < fortresses; i++) types.push('fortress');
   for (let i = 0; i < regens; i++) types.push('regen');
+  for (let i = 0; i < turretMobs; i++) types.push('turretMob');
   for (let i = types.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     const tmp = types[i]; types[i] = types[j]; types[j] = tmp;
@@ -4079,9 +4081,10 @@ function spawnEnemy(type, delay = 0, far = false, at = null) {
   else if (type === 'hunter') Object.assign(base, { r: 13, hp: 1, maxHp: 1, speed: 85 * waveScale, color: '#ff9d5c' });
   else if (type === 'fortress') Object.assign(base, { r: 26, hp: 18, maxHp: 18, speed: 26 * waveScale, color: '#9be7ff', isFortress: true, fireCd: 2.2, mass: 3 });
   else if (type === 'regen') Object.assign(base, { r: 31, hp: 42 + S.wave * 8, maxHp: 42 + S.wave * 8, speed: 96 * waveScale, color: '#ff7b6b', isRegen: true, regen: 5, mass: 4 });
+  else if (type === 'turretMob') Object.assign(base, { r: 20, hp: 100, maxHp: 100, speed: 62 * waveScale, color: '#ff9d5c', isTurretMob: true, fireCd: 0.5, mass: 2.2 });
 
   // 每个 wave 怪物血量 +10%
-  if (type !== 'boss') {
+  if (type !== 'boss' && type !== 'turretMob') {
     const hpScale = 1 + 0.1 * Math.max(0, S.wave - 1);
     base.maxHp = Math.round(base.maxHp * hpScale * 10) / 10;
     base.hp = base.maxHp;
@@ -5490,6 +5493,23 @@ function update(dt) {
           r: 7, life: 3.8, color: '#9be7ff', fortressShot: true
         });
         sfx(230, 0.1, 'square', 0.03);
+      }
+    } else if (en.type === 'turretMob') {
+      if (d > 340) {
+        en.x += nx * en.speed * speedMul * dt;
+        en.y += ny * en.speed * speedMul * dt;
+      } else if (d < 250) {
+        en.x -= nx * en.speed * speedMul * dt;
+        en.y -= ny * en.speed * speedMul * dt;
+      } else {
+        en.x += -ny * en.speed * 0.5 * speedMul * dt;
+        en.y += nx * en.speed * 0.5 * speedMul * dt;
+      }
+      en.fireCd -= dt;
+      if (en.fireCd <= 0 && d < 650) {
+        en.fireCd = 0.5;
+        S.eBullets.push({ x: en.x, y: en.y, vx: nx * 330, vy: ny * 330, r: 5, life: 3.2, color: '#ff9d5c', damage: 0.5 });
+        sfx(320, 0.04, 'square', 0.012);
       }
     } else if (en.type === 'shooter' || en.type === 'blinder') {
       const isBlind = en.type === 'blinder';      if (d < 230) { en.x -= nx * en.speed * speedMul * dt; en.y -= ny * en.speed * speedMul * dt; }
@@ -7419,6 +7439,24 @@ function drawEnemy(en) {
     ctx.fillStyle = 'rgba(40,255,150,.85)';
     ctx.fillRect(-en.r * .12, -en.r * .46, en.r * .24, en.r * .92);
     ctx.fillRect(-en.r * .46, -en.r * .12, en.r * .92, en.r * .24);
+  } else if (en.type === 'turretMob') {
+    ctx.rotate(-en.age * 1.2);
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * Math.PI * 2 + Math.PI / 6;
+      const x = Math.cos(a) * en.r, y = Math.sin(a) * en.r;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = flash ? '#fff' : '#2a1a12'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,157,92,.85)'; ctx.lineWidth = 2; ctx.stroke();
+    const aim = Math.atan2(S.player.y - en.y, S.player.x - en.x) - Math.atan2(0, 0);
+    ctx.save();
+    ctx.rotate(Math.atan2(S.player.y - en.y, S.player.x - en.x) + en.age * 1.2);
+    ctx.fillStyle = 'rgba(255,157,92,.9)';
+    ctx.fillRect(0, -4, en.r + 14, 8);
+    ctx.fillStyle = '#ffe0c0'; ctx.fillRect(en.r + 8, -2, 8, 4);
+    ctx.restore();
   } else if (en.type === 'fortress') {
     // 堡垒：不旋转的重型八角炮台
     ctx.rotate(-en.age * 1.2);
@@ -8229,14 +8267,15 @@ function showStart() {
       <button id="startSettings" class="startIcon" data-action="settings" title="设置">⚙</button>
       <div class="startTitle">时之残影</div>
       <div id="startNameRow"><span>名字（房主）</span><input id="playerName" maxlength="12" autocomplete="off" spellcheck="false" placeholder="玩家名字"></div>
-      <button id="startBtn" data-action="start">开 始</button>
-      <button id="startMulti" data-action="multiplayer">多 人 · 开 房 间</button>
-      <button id="startTower" data-action="towerSetup">炮 塔 · 天 赋</button>
-      <div id="startGuestRow"><span>访客</span><input id="guestCode" maxlength="6" autocomplete="off" spellcheck="false" placeholder="输入房间号"><button data-action="guestJoin">直接加入</button></div>
-      ${MOBILE ? '' : '<button id="debugToggle" data-action="debug">调试模式：直接进入卡槽 · 关</button>'}
+      <button id="startBtn" data-action="start">单 人</button>
+      <button id="startMulti" data-action="multiplayer">双 人</button>
       <div id="changelog" aria-label="更新日志">
-        <div class="clHead"><span>更新日志</span><span>v42</span></div>
+        <div class="clHead"><span>更新日志</span><span>v43</span></div>
         <div class="clList">
+          <div class="clItem">
+            <div class="clTop"><b>v43</b><span>2026-12-08</span></div>
+            <p>山猫霰弹射速提高4倍（0.0875s）；第10关后每关按关数生成炮塔怪（HP100、单发0.5s、伤害0.5）；开始界面只保留单人和双人两个主入口，访客加入移入双人界面。</p>
+          </div>
           <div class="clItem">
             <div class="clTop"><b>v42</b><span>2026-12-08</span></div>
             <p>三指手机模式（独立瞄准/发射摇杆、辅助虚线圆与红色瞄准线）；宠物卡常驻到宠物全灭；山猫10弹丸/0.35s、灶神0.45s；游隼热追踪10发2倍榴弹；机枪按目标共线转向；第5关后红色技能与回生体；视野拉杆与相对视野技能；反弹子弹配方。</p>
@@ -8767,7 +8806,7 @@ function showMultiplayer() {
       ${nameRow}
       <div id="mpBody"></div>
       <div class="mpStatus" id="mpStatus"></div>
-      <div class="mpActions"><button data-action="mpBack" class="secondary">返回开始界面</button></div>
+      <div class="mpActions"><button data-action="guestToggle" class="secondary">${guestMode ? '房主模式' : '访客快速加入'}</button><button data-action="mpBack" class="secondary">返回开始界面</button></div>
       <div class="mpHint">连接：${backendLabel}<br>Supabase 模式需要在 index.html 填入项目 URL 与 anon public key；旧 Node 模式则填 wss:// 地址。</div>
     </div>
   `;
@@ -9160,7 +9199,13 @@ overlay.addEventListener('click', (e) => {
     return;
   }
   if (act === 'towerBack') { showStart(); return; }
-    if (act === 'guestJoin') {
+    if (act === 'guestToggle') {
+    guestMode = !guestMode;
+    if (guestMode) playerName = '访客-' + Math.floor(1000 + Math.random() * 9000);
+    showMultiplayer();
+    return;
+  }
+  if (act === 'guestJoin') {
     const gc = document.getElementById('guestCode');
     guestQuickJoin(gc ? gc.value : '');
     return;
