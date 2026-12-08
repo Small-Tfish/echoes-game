@@ -343,6 +343,8 @@ body.mobile #cardAutoBar button{font-size:9px;padding:4px 7px}
 #towerHud.hidden{opacity:0}
 #towerHud .dry{color:#ff7b7b}
 #towerHud .mgline{color:rgba(255,209,102,.72)}
+#towerHud .heatline{color:rgba(255,140,70,.85)}
+#towerHud .bounceLine{color:rgba(120,220,255,.8)}
 @media (max-width:700px){.towerGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.talentGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .overlay .towerWrap .towerCard,.overlay .towerWrap .talentBtn{border-radius:8px;background:rgba(255,255,255,.035);color:#d8ecff;padding:8px 9px;box-shadow:none;text-align:left;line-height:1.45;white-space:normal;overflow:visible;min-width:0}
 .overlay .towerWrap .towerCard.on,.overlay .towerWrap .talentBtn.on{background:rgba(20,50,44,.78);border-color:rgba(126,249,208,.85);box-shadow:0 0 12px rgba(126,249,208,.12)}
@@ -391,6 +393,15 @@ body.mobile #cardAutoBar button{font-size:9px;padding:4px 7px}
 #craftFeedback.fail{background:rgba(255,45,60,.17);border-color:rgba(255,80,90,.85);color:#ffd8dc;box-shadow:0 0 20px rgba(255,60,70,.12)}
 #craftFeedback .cfTitle{font-size:15px;font-weight:900;letter-spacing:2px}
 #craftFeedback .cfText{font-size:10px;line-height:1.65;color:rgba(245,255,250,.85);font-weight:700}
+#joyFire{right:12px;bottom:180px;width:120px;height:120px;display:none}
+body.three-finger #joyFire{display:block}
+#aimAux{position:fixed;z-index:13;border:2px dashed rgba(255,80,90,.7);border-radius:50%;pointer-events:none;display:none;box-shadow:0 0 18px rgba(255,60,70,.12)}
+#threeFingerToggle{position:fixed;right:14px;top:14px;z-index:16;padding:7px 10px;border-radius:7px;border:1px solid rgba(126,249,208,.35);background:rgba(6,14,20,.9);color:#bfffe9;font-family:inherit;font-size:9px;font-weight:900;letter-spacing:1px;display:none}
+body.mobile #threeFingerToggle{display:block}
+body.three-finger #threeFingerToggle{border-color:rgba(255,209,102,.7);color:#ffd166}
+#viewRangeWrap{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:16;display:flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid rgba(126,249,208,.22);border-radius:8px;background:rgba(4,10,14,.78);font-family:Consolas,monospace;font-size:9px;color:rgba(190,235,225,.82)}
+#viewRangeWrap.hidden{display:none}
+#viewRange{width:130px;accent-color:#7ef9d0}
 </style>
 </head>
 <body>
@@ -433,6 +444,7 @@ body.mobile #cardAutoBar button{font-size:9px;padding:4px 7px}
 
 <div id="buffs"></div>
 <div id="towerHud" class="hidden"></div>
+<div id="viewRangeWrap" class="hidden"><span>视野</span><input id="viewRange" type="range" min="20" max="200" step="1" value="100"><span id="viewRangeVal">100%</span></div>
 <div id="laserHud" class="hidden"></div>
 <button id="autoFireToggle" class="hidden">连发：按住</button>
 <div id="craftFeedback"></div>
@@ -454,6 +466,12 @@ body.mobile #cardAutoBar button{font-size:9px;padding:4px 7px}
     <div class="joyRing"></div><div class="joyKnob"></div>
     <span class="joyLabel">瞄准 / 发射</span>
   </div>
+  <div id="joyFire" class="joy">
+    <div class="joyRing"></div><div class="joyKnob"></div>
+    <span class="joyLabel">发射</span>
+  </div>
+  <div id="aimAux"></div>
+  <button id="threeFingerToggle" aria-label="三指模式">三指：开</button>
   <div id="mobileSkills">
     <button class="mSkill" data-skill="echo">残影<span class="sub">⚡2</span></button>
     <button class="mSkill" data-skill="pet">宠物<span class="sub">0</span></button>
@@ -721,9 +739,9 @@ function cardKeyLabel(i) {
   return CARD_KEY_LABELS[i] || '';
 }
 
-const CARD_NAMES = { echo:'残影', detonate:'引爆', bomb:'爆破', sniper:'狙击', melee:'飞刀', pet:'宠物', burrow:'遁地', focus:'精准', vision:'视野', second:'免死', life:'生命', rapid:'加快射速', spread:'三向散射', scope4:'4倍镜', scope8:'8倍镜', block:'方块', laser:'激光器', ammo:'子弹', mgmag:'机枪弹夹' };
-const CARD_ABBR = { echo:'ECHO', detonate:'DET', bomb:'BOMB', sniper:'SNIPE', melee:'BLADE', pet:'PET', burrow:'BURROW', focus:'FOCUS', vision:'VISION', second:'SECOND', life:'LIFE', rapid:'RAPID', spread:'SPREAD', scope4:'4X', scope8:'8X', block:'BLOCK', laser:'LASER', ammo:'AMMO', mgmag:'MG MAG' };
-const CARD_GROUPS = { echo:1, detonate:1, bomb:1, sniper:6, melee:2, pet:1, burrow:1, focus:1, vision:18, second:1, life:1, rapid:1, spread:1, scope4:1, scope8:1, block:1, laser:1, ammo:1, mgmag:1 };
+const CARD_NAMES = { echo:'残影', detonate:'引爆', bomb:'爆破', sniper:'狙击', melee:'飞刀', pet:'宠物', burrow:'遁地', focus:'精准', vision:'视野', second:'免死', life:'生命', rapid:'加快射速', spread:'三向散射', scope4:'4倍镜', scope8:'8倍镜', block:'方块', laser:'激光器', ammo:'子弹', mgmag:'机枪弹夹', bounce:'反弹子弹' };
+const CARD_ABBR = { echo:'ECHO', detonate:'DET', bomb:'BOMB', sniper:'SNIPE', melee:'BLADE', pet:'PET', burrow:'BURROW', focus:'FOCUS', vision:'VISION', second:'SECOND', life:'LIFE', rapid:'RAPID', spread:'SPREAD', scope4:'4X', scope8:'8X', block:'BLOCK', laser:'LASER', ammo:'AMMO', mgmag:'MG MAG', bounce:'BOUNCE' };
+const CARD_GROUPS = { echo:1, detonate:1, bomb:1, sniper:6, melee:2, pet:1, burrow:1, focus:1, vision:18, second:1, life:1, rapid:1, spread:1, scope4:1, scope8:1, block:1, laser:1, ammo:1, mgmag:1, bounce:1 };
 const CARD_AUTO = { echo:'repeat', detonate:'repeat', bomb:'repeat', sniper:'toggle', melee:'repeat', pet:'repeat', burrow:'repeat', focus:'toggle', vision:'duration', second:'passive', life:'repeat', rapid:'repeat', spread:'repeat', scope4:'repeat', scope8:'repeat', block:'repeat' };const CARD_BAG_START = { echo: 3, detonate: 2, bomb: 3, sniper: 4, melee: 8, pet: 3, burrow: 3, focus: 2, vision: 2, second: 1, life: 3, rapid: 8, spread: 6, scope4: 0, scope8: 0, block: 3 };
 const CARD_MANUAL = new Set(['sniper', 'melee', 'bomb', 'detonate', 'block']);
 const CARD_MELEE_MAX_CHARGE = 5;
@@ -734,20 +752,21 @@ const CARD_RECIPES = [
   { id: 'scope4', inputs: { rapid: 4, melee: 1 }, output: { id: 'scope4', amount: 1 }, cost: 120 },
   { id: 'laser', inputs: { rapid: 2, melee: 5 }, output: { id: 'laser', amount: 3, kind: 'laser' }, cost: 2000 },
   { id: 'ammo', inputs: {}, output: { id: 'ammo', amount: 1, kind: 'ammo' }, cost: 0 },
-  { id: 'mgmag', inputs: {}, output: { id: 'mgmag', amount: 1, kind: 'mgmag' }, cost: 2000 }
+  { id: 'mgmag', inputs: {}, output: { id: 'mgmag', amount: 1, kind: 'mgmag' }, cost: 2000 },
+  { id: 'bounce', inputs: {}, output: { id: 'bounce', amount: 500, kind: 'bounce' }, cost: 1000 }
 ];
 const TOWER_LOADOUT_KEY = 'echoes_tower_loadout_v1';
 const TOWER_TEMPLATES = [
   {
     id:'peregrine', name:'游隼-M82', mode:'single', spread:10, vision:200, magSize:50,
-    interval:1.8, damage:50, muzzleK:0.00001, durability:60, bulletSpeed:1500,
-    reserve:400, reload:2.4, pellets:1, pierce:1, bulletType:'ap', color:'#e8f4ff',
+    interval:1.8, damage:50, muzzleK:0.00001, durability:60, bulletSpeed:2200,
+    reserve:400, reload:2.4, pellets:1, pierce:1, bulletType:'ap', color:'#e8f4ff', moveMul:1.2,
     sound:'peregrine', turn:540, note:'超远程高伤，换弹慢，近战差'
   },
   {
-    id:'lynx', name:'山猫-12', mode:'single', spread:85, vision:20, magSize:60,
-    interval:0.65, damage:8, muzzleK:0.00005, durability:85, bulletSpeed:540,
-    reserve:480, reload:2.0, pellets:8, pierce:0, bulletType:'shotgun', color:'#ffd166',
+    id:'lynx', name:'山猫-12', mode:'single', spread:100, vision:20, magSize:60,
+    interval:0.35, damage:8, muzzleK:0.00005, durability:85, bulletSpeed:540,
+    reserve:480, reload:2.0, pellets:10, pierce:0, bulletType:'shotgun', color:'#ffd166',
     sound:'lynx', turn:900, note:'近距爆发清群，散射和振动极大'
   },
   {
@@ -758,7 +777,7 @@ const TOWER_TEMPLATES = [
   },
   {
     id:'vesta', name:'灶神-40', mode:'auto', spread:65, vision:80, magSize:90,
-    interval:0.75, damage:35, muzzleK:0.0001, durability:55, bulletSpeed:270,
+    interval:0.45, damage:35, muzzleK:0.0001, durability:55, bulletSpeed:270,
     reserve:450, reload:2.6, pellets:1, pierce:0, bulletType:'grenade', color:'#ff9d5c',
     explosive:true, explosionRadius:80, explosionDamage:20, sound:'vesta', turn:480, note:'范围清群，低初速需预判'
   },
@@ -806,6 +825,9 @@ const TOWER_SPECIALS = {
     { id:'nail', name:'钉刺', desc:'命中标记，下一发伤害 +20%', mods:{ mark:true } }
   ]
 };
+function loadThreeFingerSetting() {
+  try { return localStorage.getItem('echoes_three_finger_v1') !== '0'; } catch (e) { return true; }
+}
 function loadAutoFireSetting() {
   try { return localStorage.getItem(AUTO_FIRE_KEY) === '1'; } catch (e) { return false; }
 }
@@ -843,7 +865,7 @@ function buildTower(l) {
   t.durability = Math.max(20, Math.min(100, base.durability + (mods.durabilityAdd || 0)));
   t.muzzleK = base.muzzleK * (mods.muzzleMul || 1);
   t.vision = Math.max(0, Math.min(200, base.vision + (mods.visionAdd || 0)));
-  t.bulletSpeed = Math.max(50, Math.min(1500, base.bulletSpeed * (mods.speedMul || 1)));
+  t.bulletSpeed = Math.max(50, Math.min(3000, base.bulletSpeed * (mods.speedMul || 1)));
   t.reserve = Math.round(base.reserve * (mods.ammoMul || 1));
   t.reload = Math.max(0.4, base.reload * (mods.reloadMul || 1));
   t.pierce = (base.pierce || 0) + (mods.pierceAdd || 0);
@@ -856,11 +878,13 @@ function buildTower(l) {
   t.mark = !!mods.mark;
   t.closeMul = mods.closeMul || 1;
   t.critMul = mods.critMul || 1;
-  t.moveMul = mods.moveMul || 1;
+  t.moveMul = (base.moveMul || 1) * (mods.moveMul || 1);
   t.soundMul = mods.soundMul || 1;
   t.durabilityMax = t.durability;
   t.turn = base.turn || 150;
-  t.mg = t.mode === 'single' ? { fireCd: 0, acquireCd: 0, target: null, mag: 2000, magSize: 2000, mags: 0, interval: 0.13, retarget: 1, damage: 2, speed: 1200, range: 260, spread: 0.1745, extend: 0, extendTarget: 0 } : null;
+  t.mg = t.mode === 'single' ? { fireCd: 0, acquireCd: 0, target: null, mag: 2000, magSize: 2000, mags: 0, interval: 0.13, retarget: 1, damage: 2, speed: 1200, range: 260, spread: 0.1745, extend: 0, extendTarget: 0, aimAngle: 0 } : null;
+  t.heat = t.id === 'peregrine' ? { ammo: 10, max: 10, cd: 10, interval: 10 } : null;
+  t.bounceAmmo = 0;
   t.mag = t.magSize;
   t.reserveLeft = t.reserve;
   t.broken = false;
@@ -1120,7 +1144,7 @@ function sfx(freq, dur = 0.06, type = 'sine', vol = 0.03) {
 //  状态
 // ============================================================
 const S = {
-  player: null, player2: null, guestInput: null, aiMate: null, tower: null, safeZone: null, lasers: [], laserItems: 0, laserPolys: [], laserDirty: false, mouseHeld: false, singleFireQueued: false, scopeLevel: 0, enemies: [], pBullets: [], eBullets: [], echoes: [], particles: [], shockwaves: [],
+  player: null, player2: null, guestInput: null, aiMate: null, tower: null, safeZone: null, lasers: [], laserItems: 0, laserPolys: [], laserDirty: false, redSkills: [], mouseHeld: false, singleFireQueued: false, scopeLevel: 0, enemies: [], pBullets: [], eBullets: [], echoes: [], particles: [], shockwaves: [],
   powerups: [],
   buffs: { fireRate: 0, spread: 0 },
   rapidStacks: 0, spreadStacks: 0,
@@ -1163,7 +1187,7 @@ const S = {
 
 const keys = {};
 const touchMove = { active: false, x: 0, y: 0, mag: 0 };
-const touchAim = { active: false, x: 0, y: 0, mag: 0 };
+const touchAim = { active: false, x: 0, y: 0, mag: 0, auxActive: false };
 let lastTs = 0;
 
 // 视野时间银行：localStorage 里的总秒数 = 当前局未用银行 + 正在生效的时间
@@ -1226,8 +1250,9 @@ function initGame() {
   S.blockItems = 0; S.blocks = [];
   S.cardMode = false; S.skillHudHidden = false; S.deleteArmed = 0; S.cards = []; S.skillBadgePop = {}; S.skillBadgePrev = {};
   S.tower = buildTower(loadTowerLoadout());
-  S.lasers = []; S.laserItems = 0; S.laserPolys = []; S.laserDirty = false;
-  S.safeZone = null; S.mouseHeld = false; S.singleFireQueued = false; S.autoFireEnabled = loadAutoFireSetting(); S.mobileTowerSniper = false; S.towerAngle = -Math.PI / 2;
+  S.lasers = []; S.laserItems = 0; S.laserPolys = []; S.laserDirty = false; S.redSkills = [];
+  S.safeZone = null; S.mouseHeld = false; S.singleFireQueued = false; S.autoFireEnabled = loadAutoFireSetting(); S.threeFingerMode = loadThreeFingerSetting(); S.viewRange = Math.max(20, Math.min(200, S.tower ? (S.tower.vision || 100) : 100));
+  applyThreeFingerMode(); S.mobileTowerSniper = false; S.towerAngle = -Math.PI / 2;
   S.cardBag = Object.assign({}, CARD_BAG_START);
   S.cardConsumed = {};
   S.craftStation = null; S.craftNear = false; S.craftRects = []; S.craftCardHits = [];
@@ -1276,6 +1301,7 @@ function initGame() {
   updateTowerHud();
   updateLaserHUD();
   updateAutoFireToggle();
+  updateViewSliderUI();
 }
 
 function updateAutoFireToggle() {
@@ -1288,6 +1314,17 @@ function updateAutoFireToggle() {
   el.classList.toggle('on', !!S.autoFireEnabled);
 }
 
+function updateViewSliderUI() {
+  const wrap = document.getElementById('viewRangeWrap');
+  const input = document.getElementById('viewRange');
+  const val = document.getElementById('viewRangeVal');
+  if (!wrap || !input) return;
+  wrap.classList.toggle('hidden', !S.running);
+  if (!S.running) return;
+  input.value = String(Math.round(S.viewRange || 100));
+  if (val) val.textContent = Math.round(S.viewRange || 100) + '%';
+}
+
 function updateTowerHud() {
   const el = document.getElementById('towerHud');
   if (!el) return;
@@ -1296,7 +1333,7 @@ function updateTowerHud() {
   el.classList.remove('hidden');
   const reload = t.reloading ? ` · 换弹 ${Math.max(0, t.reloadT).toFixed(1)}s` : ' · R换弹';
   const dry = (t.mag <= 0 && t.reserveLeft <= 0) || t.broken;
-  el.innerHTML = `<div class="tn">${t.name}</div><div class="tm ${dry ? 'dry' : ''}">MAG ${t.mag}/${t.magSize} · RES ${t.reserveLeft}</div><div class="td">DUR ${Math.ceil(t.durability)}/${t.durabilityMax || t.durability} · ${t.mode === 'auto' ? '连发' : '单发'} · ${t.interval.toFixed(2)}s${t.mg ? ' · 副机枪自动' : ''}${reload}${S.mobileTowerSniper ? ' · 精准模式' : ''}${t.broken ? ' · 炮塔损坏' : ''}</div>${t.mg ? `<div class="td mgline">MG ${t.mg.mag}/${t.mg.magSize} · 备用弹夹 ${t.mg.mags}</div>` : ''}`;
+  el.innerHTML = `<div class="tn">${t.name}</div><div class="tm ${dry ? 'dry' : ''}">MAG ${t.mag}/${t.magSize} · RES ${t.reserveLeft}</div><div class="td">DUR ${Math.ceil(t.durability)}/${t.durabilityMax || t.durability} · ${t.mode === 'auto' ? '连发' : '单发'} · ${t.interval.toFixed(2)}s${t.mg ? ' · 副机枪自动' : ''}${reload}${S.mobileTowerSniper ? ' · 精准模式' : ''}${t.broken ? ' · 炮塔损坏' : ''}</div>${t.mg ? `<div class="td mgline">MG ${t.mg.mag}/${t.mg.magSize} · 备用弹夹 ${t.mg.mags}</div>` : ''}${t.heat ? `<div class="td heatline">HEAT ${t.heat.ammo}/${t.heat.max} · ${Math.max(0, t.heat.cd).toFixed(1)}s</div>` : ''}${t.bounceAmmo ? `<div class="td heatline">BOUNCE ${t.bounceAmmo}</div>` : ''}`;
 }
 
 function updateHUD() {
@@ -1886,6 +1923,16 @@ function syncScopeEffect(exclude) {
   S.scopeLevel = active ? (active.id === 'scope8' ? 8 : 4) : 0;
 }
 
+function updatePetCardSlots() {
+  if (!S.cardMode || S.pets.length > 0) return;
+  for (const slot of S.cards) {
+    if (slot.petActive && slot.id === 'pet' && (slot.phase === 'ready' || slot.phase === 'cooldown' || slot.phase === 'load')) {
+      slot.petActive = false;
+      consumeCardSlot(slot, '宠物已消失 · 消耗 1 组');
+    }
+  }
+}
+
 function autoCastSlot(slot) {
   if (!S.running || S.over || S.paused || !slot.id) return;
   const id = slot.id;
@@ -1896,6 +1943,18 @@ function autoCastSlot(slot) {
       slot.scopeActive = true;
       syncScopeEffect();
       showSkillToast(id === 'scope8' ? '8倍镜已启用 · 常驻卡槽，删除解除' : '4倍镜已启用 · 常驻卡槽，删除解除');
+    } else {
+      slot.phase = 'ready';
+      slot.retry = 0.45;
+    }
+    return;
+  }
+  if (id === 'pet') {
+    if (applyCardSkill(id, slot)) {
+      slot.phase = 'ready';
+      slot.retry = 999;
+      slot.petActive = true;
+      showSkillToast('宠物召唤 · 卡片保留到宠物全部消失');
     } else {
       slot.phase = 'ready';
       slot.retry = 0.45;
@@ -1968,6 +2027,7 @@ function updateSkillBadgePops(dt) {
 
 function updateCards(dt) {
   if (!S.cardMode) return;
+  updatePetCardSlots();
   if (S.deleteArmed > 0) S.deleteArmed = Math.max(0, S.deleteArmed - dt);
   updateSkillBadgePops(dt);
 
@@ -2201,6 +2261,10 @@ function drawCardSkillIcon(id, cx, cy, s, color) {
       ctx.moveTo(-s * 0.65, s * 0.35); ctx.lineTo(s * 0.65, -s * 0.35);
       ctx.moveTo(-s * 0.65, -s * 0.35); ctx.lineTo(s * 0.65, s * 0.35);
       ctx.arc(0, 0, s * 0.18, 0, Math.PI * 2);
+      break;
+    case 'bounce':
+      ctx.moveTo(-s * 0.65, s * 0.45); ctx.lineTo(-s * 0.15, -s * 0.35); ctx.lineTo(s * 0.35, s * 0.15); ctx.lineTo(s * 0.65, -s * 0.55);
+      ctx.moveTo(s * 0.45, -s * 0.55); ctx.lineTo(s * 0.65, -s * 0.55); ctx.lineTo(s * 0.65, -s * 0.35);
       break;
     case 'mgmag':
       ctx.rect(-s * 0.52, -s * 0.45, s * 1.04, s * 0.9);
@@ -3360,8 +3424,11 @@ function mouseWorld() {
 
 function updateCamera(dt, snap) {
   if (!S.map || !S.player) return;
-  let targetZoom = S.scopeLevel === 8 ? 0.40 : (S.scopeLevel === 4 ? 0.58 : (S.visionTimer > 0 ? VISION_ZOOM : 1));
-  if (!S.scopeLevel && S.visionTimer <= 0 && S.tower) targetZoom = Math.max(0.33, Math.min(1, 1 / (1 + (S.tower.vision || 0) / 100)));
+  const baseView = (S.viewRange !== undefined ? S.viewRange : (S.tower ? S.tower.vision : 100));
+  let targetZoom = Math.max(0.20, Math.min(0.84, 1 / (1 + baseView / 100)));
+  if (S.visionTimer > 0) targetZoom *= 0.8;
+  if (S.scopeLevel === 8) targetZoom = 0.40;
+  else if (S.scopeLevel === 4) targetZoom = 0.58;
   if (snap) S.cam.zoom = targetZoom;
   else S.cam.zoom += (targetZoom - S.cam.zoom) * Math.min(1, dt * 3.0);
 
@@ -3556,6 +3623,7 @@ function recipeCanCraft(r) {
   if (S.score < getRecipeCost(r)) return false;
   if (r.output && r.output.kind === 'mgmag' && (!S.tower || !S.tower.mg)) return false;
   if (r.output && r.output.kind === 'ammo' && !S.tower) return false;
+  if (r.output && r.output.kind === 'bounce' && (!S.tower || S.tower.mode !== 'single' || S.tower.reserveLeft < 500)) return false;
   for (const id in r.inputs) if (cardBagCount(id) < r.inputs[id]) return false;
   return true;
 }
@@ -3586,6 +3654,16 @@ function craftRecipe(index) {
   for (const id in r.inputs) {
     S.cardBag[id] -= r.inputs[id];
     S.cardConsumed[id] = (S.cardConsumed[id] || 0) + r.inputs[id];
+  }
+  if (r.output.kind === 'bounce') {
+    if (!S.tower || S.tower.mode !== 'single' || S.tower.reserveLeft < 500) { showCraftFeedback(false, '合成失败', '单发炮塔且备弹≥500'); return; }
+    S.tower.reserveLeft -= 500;
+    S.tower.bounceAmmo += r.output.amount;
+    const msg = '反弹子弹 +' + r.output.amount + ' · 剩余 ' + S.tower.bounceAmmo;
+    showCraftFeedback(true, '合成成功', msg);
+    showSkillToast(msg);
+    updateTowerHud(); updateHUD();
+    return;
   }
   if (r.output.kind === 'ammo') {
     if (!S.tower) { showCraftFeedback(false, '购买失败', '没有可用炮塔'); return; }
@@ -3797,6 +3875,7 @@ function nextWave() {
   const shooters = Math.round(total * 0.20);
   const splitters = Math.round(total * 0.15);
   const fortresses = n >= 5 ? Math.min(4, 1 + Math.floor((n - 5) / 3)) : 0;
+  const regens = n >= 5 ? 1 + Math.min(3, Math.floor((n - 5) / 4)) : 0;
   const hunters = n >= 2 ? Math.max(0, total - Math.round(total * 0.45) - shooters - splitters - fortresses) : 0;
   const trackers = Math.max(0, total - shooters - splitters - hunters - fortresses);
 
@@ -3807,6 +3886,7 @@ function nextWave() {
   for (let i = 0; i < splitters; i++) types.push('splitter');
   for (let i = 0; i < hunters; i++) types.push('hunter');
   for (let i = 0; i < fortresses; i++) types.push('fortress');
+  for (let i = 0; i < regens; i++) types.push('regen');
   for (let i = types.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     const tmp = types[i]; types[i] = types[j]; types[j] = tmp;
@@ -3823,6 +3903,7 @@ function nextWave() {
     setTimeout(() => sfx(160, 0.35, 'sawtooth', 0.05), 150);
     spawnBoss();
   }
+  spawnRedSkillsForWave();
 }
 
 // 在 3x3 的地图分区里轮流选点，保证怪物铺满整张地图
@@ -3884,6 +3965,81 @@ function spawnBoss() {
   S.bossBarAlpha = 0;
 }
 
+function spawnRedSkillAt(x, y, type) {
+  S.redSkills.push({ x, y, type: type || (Math.random() < 0.5 ? 'rapid' : 'speed'), claimed: null, phase: Math.random() * 6.28 });
+}
+function spawnRedSkillsForWave() {
+  if (S.wave <= 5 || !S.map) return;
+  const count = Math.min(4, 1 + Math.floor((S.wave - 5) / 2));
+  for (let i = 0; i < count; i++) {
+    let x = 0, y = 0, ok = false;
+    for (let k = 0; k < 50; k++) {
+      x = 90 + Math.random() * (S.map.w - 180);
+      y = 90 + Math.random() * (S.map.h - 180);
+      if (S.safeZone && Math.hypot(x - S.safeZone.x, y - S.safeZone.y) < S.safeZone.r + 80) continue;
+      if (hitsWall(x, y, 24)) continue;
+      ok = true; break;
+    }
+    if (ok) spawnRedSkillAt(x, y);
+  }
+}
+function applyRedSkill(en, type) {
+  if (type === 'speed') {
+    en.redSpeed = Math.max(1.5, en.redSpeed || 1);
+  } else {
+    en.redRapid = true;
+    en.redShooter = true;
+    en.redFireRate = 0.95;
+  }
+}
+function updateRedSkills(dt) {
+  if (!S.redSkills || !S.redSkills.length) return;
+  for (let i = S.redSkills.length - 1; i >= 0; i--) {
+    const orb = S.redSkills[i];
+    if (orb.claimed) {
+      const en = orb.claimed;
+      if (!S.enemies.includes(en) || en.hp <= 0) { orb.claimed = null; continue; }
+      const dx = orb.x - en.x, dy = orb.y - en.y, d = Math.hypot(dx, dy) || 1;
+      if (d < en.r + 14) {
+        applyRedSkill(en, orb.type);
+        for (let k = 0; k < 18; k++) {
+          const a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * 150;
+          S.particles.push({ x: orb.x, y: orb.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .45, maxLife: .45, color: '255,50,70', size: 2 });
+        }
+        S.redSkills.splice(i, 1);
+        continue;
+      }
+      en.x += dx / d * en.speed * 1.05 * dt;
+      en.y += dy / d * en.speed * 1.05 * dt;
+      continue;
+    }
+    let best = null, bestHp = -1;
+    for (const en of S.enemies) {
+      if (en.delay > 0 || en.dormant || en.hp <= 0) continue;
+      const d = Math.hypot(en.x - orb.x, en.y - orb.y);
+      if (d > 320) continue;
+      if (en.hp > bestHp) { bestHp = en.hp; best = en; }
+    }
+    if (best) orb.claimed = best;
+  }
+}
+function drawRedSkills() {
+  for (const orb of S.redSkills) {
+    const pulse = 0.5 + 0.5 * Math.sin(S.gameTime * 5 + orb.phase);
+    ctx.save();
+    ctx.translate(orb.x, orb.y);
+    ctx.shadowColor = 'rgba(255,40,60,.95)'; ctx.shadowBlur = 18 + pulse * 10;
+    ctx.fillStyle = 'rgba(255,45,60,.28)';
+    ctx.beginPath(); ctx.arc(0, 0, 22 + pulse * 4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ff3448';
+    ctx.beginPath();
+    ctx.moveTo(0, -11); ctx.lineTo(9, 0); ctx.lineTo(0, 11); ctx.lineTo(-9, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffe1e4';
+    ctx.beginPath(); ctx.arc(0, 0, 3, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+}
+
 function spawnEnemy(type, delay = 0, far = false, at = null) {
   if (S.enemies.length >= MAX_ENEMIES) return;
   const map = S.map;
@@ -3922,6 +4078,7 @@ function spawnEnemy(type, delay = 0, far = false, at = null) {
   else if (type === 'mini') Object.assign(base, { r: 9, hp: 1, maxHp: 1, speed: 95 * waveScale, color: '#ff9d5c', delay: 0 });
   else if (type === 'hunter') Object.assign(base, { r: 13, hp: 1, maxHp: 1, speed: 85 * waveScale, color: '#ff9d5c' });
   else if (type === 'fortress') Object.assign(base, { r: 26, hp: 18, maxHp: 18, speed: 26 * waveScale, color: '#9be7ff', isFortress: true, fireCd: 2.2, mass: 3 });
+  else if (type === 'regen') Object.assign(base, { r: 31, hp: 42 + S.wave * 8, maxHp: 42 + S.wave * 8, speed: 96 * waveScale, color: '#ff7b6b', isRegen: true, regen: 5, mass: 4 });
 
   // 每个 wave 怪物血量 +10%
   if (type !== 'boss') {
@@ -4035,6 +4192,14 @@ function updateTowerSecondary(dt) {
   if (!t || !t.mg || t.broken || towerInsideSafe() || !S.running || S.paused || S.over) return;
   const mg = t.mg;
   mg.extend += (mg.extendTarget - mg.extend) * Math.min(1, dt * 12);
+  let aimTarget = mg.target;
+  if (aimTarget && (!S.enemies.includes(aimTarget) || aimTarget.hp <= 0 || aimTarget.delay > 0 || aimTarget.dormant)) aimTarget = null;
+  const desiredAim = aimTarget ? Math.atan2(aimTarget.y - S.player.y, aimTarget.x - S.player.x) : (S.player.angle - Math.PI / 2);
+  let aimDiff = desiredAim - (mg.aimAngle || 0);
+  while (aimDiff > Math.PI) aimDiff -= Math.PI * 2;
+  while (aimDiff < -Math.PI) aimDiff += Math.PI * 2;
+  const aimTurn = 9 * dt;
+  mg.aimAngle = Math.abs(aimDiff) <= aimTurn ? desiredAim : (mg.aimAngle || 0) + Math.sign(aimDiff) * aimTurn;
   if (mg.mag <= 0) {
     if (mg.mags > 0) {
       mg.mags -= 1;
@@ -4074,16 +4239,21 @@ function updateTowerSecondary(dt) {
   mg.fireCd -= dt;
   if (mg.fireCd > 0) return;
   if (mg.extend < 0.85) return;
-  mg.fireCd = mg.interval;
   const p = S.player;
+  let aimErr = Math.atan2(target.y - p.y, target.x - p.x) - (mg.aimAngle || 0);
+  while (aimErr > Math.PI) aimErr -= Math.PI * 2;
+  while (aimErr < -Math.PI) aimErr += Math.PI * 2;
+  if (Math.abs(aimErr) > 0.25) return;
+  mg.fireCd = mg.interval;
   const base = Math.atan2(target.y - p.y, target.x - p.x);
   const a = base + (Math.random() - 0.5) * mg.spread;
   const nx = Math.cos(a), ny = Math.sin(a);
-  const mgLocalX = -p.r * 0.55;
-  const mgLocalY = -(8 + (30 - 8) * (mg.extend || 0));
   const ca = Math.cos(p.angle), sa = Math.sin(p.angle);
-  const mgX = p.x + mgLocalX * ca - mgLocalY * sa;
-  const mgY = p.y + mgLocalX * sa + mgLocalY * ca;
+  const mountX = p.x + (-p.r * 0.55) * ca;
+  const mountY = p.y + (-p.r * 0.55) * sa;
+  const muzzleLen = 8 + (30 - 8) * (mg.extend || 0);
+  const mgX = mountX + Math.cos(mg.aimAngle) * muzzleLen;
+  const mgY = mountY + Math.sin(mg.aimAngle) * muzzleLen;
   S.pBullets.push({
     x: mgX, y: mgY,
     vx: nx * mg.speed, vy: ny * mg.speed, r: 2.4, life: 999,
@@ -4112,6 +4282,37 @@ function updateTowerSecondary(dt) {
   }
 }
 
+function updatePeregrineHeat(dt) {
+  const t = S.tower;
+  if (!t || !t.heat || t.id !== 'peregrine' || !S.running || S.paused || S.over || t.broken || towerInsideSafe()) return;
+  const h = t.heat;
+  if (h.ammo <= 0) return;
+  h.cd = Math.max(0, h.cd - dt);
+  if (h.cd > 0) return;
+  let target = null, best = -1;
+  for (const en of S.enemies) {
+    if (en.delay > 0) continue;
+    if (en.hp > best) { best = en.hp; target = en; }
+  }
+  if (!target) return;
+  const p = S.player;
+  const a = Math.atan2(target.y - p.y, target.x - p.x);
+  const nx = Math.cos(a), ny = Math.sin(a);
+  S.pBullets.push({
+    x: p.x + nx * (p.r + 5), y: p.y + ny * (p.r + 5),
+    vx: nx * 2200, vy: ny * 2200, r: 5.5, life: 999,
+    damage: 70, explosionDamage: 40, explosionRadius: 100,
+    color: '#ff9d5c', echo: false, towerBullet: true, towerId: 'peregrineHeat',
+    pierce: 0, explosive: true, ignoreWalls: true, homing: true,
+    heatTarget: target, heatSpeed: 2200, hitRefs: []
+  });
+  h.ammo -= 1;
+  h.cd = h.interval;
+  target.dormant = false;
+  showSkillToast('热追踪备弹 · 2倍榴弹');
+  updateTowerHud();
+}
+
 function towerSound(t) {
   const mult = t.soundMul || 1;
   if (t.sound === 'peregrine') { sfx(120, 0.18, 'sawtooth', 0.07 * mult); setTimeout(() => sfx(70, 0.22, 'triangle', 0.05 * mult), 40); }
@@ -4130,15 +4331,16 @@ function playerShoot(now) {
     if (!S.safeWarnAt || now - S.safeWarnAt > 1200) { S.safeWarnAt = now; showSkillToast('安全区内无法开火'); }
     return;
   }
-  if (t.mag <= 0) {
+  const useBounce = t.mode === 'single' && t.bounceAmmo > 0;
+  if (!useBounce && t.mag <= 0) {
     if (t.reserveLeft > 0) startTowerReload(false); else if (!S.safeWarnAt || now - S.safeWarnAt > 1200) { S.safeWarnAt = now; showSkillToast('弹药耗尽'); }
     return;
   }
   const rapidMult = Math.pow(1.5, S.rapidStacks || 0);
   const cd = t.interval * 1000 / rapidMult * (S.buffs.fireRate > 0 ? 0.75 : 1);
-  if (now - S.lastShot < cd) return;
+  if (now - S.lastShot < cd) { if (t.mode === 'single') S.singleFireQueued = false; return; }
   S.lastShot = now;
-  t.mag -= 1;
+  if (useBounce) t.bounceAmmo -= 1; else t.mag -= 1;
   t.shots += 1;
 
   const p = S.player;
@@ -4146,8 +4348,9 @@ function playerShoot(now) {
 
   const extra = (S.spreadStacks || 0) + (S.buffs.spread > 0 ? 2 : 0);
   const count = Math.max(1, (t.pellets || 1) + extra);
-  const spreadRad = (t.spread / 100) * 0.16 * (S.focusActive ? 0.45 : 1);
+  const spreadRad = (t.spread / 100) * (t.bulletType === 'shotgun' ? 0.34 : 0.16) * (S.focusActive ? 0.45 : 1);
   const towerBullet = t.bulletType || 'normal';
+  const shotSpeed = useBounce ? t.bulletSpeed * 1.5 : t.bulletSpeed;
 
   for (let i = 0; i < count; i++) {
     const off = (i - (count - 1) / 2) * (count > 1 ? spreadRad / Math.max(1, count - 1) : 0) + (Math.random() - 0.5) * spreadRad * 0.55;
@@ -4155,8 +4358,8 @@ function playerShoot(now) {
     const nx = Math.cos(a), ny = Math.sin(a);
     S.pBullets.push({
       x: p.x + nx * (p.r + 4), y: p.y + ny * (p.r + 4),
-      vx: nx * t.bulletSpeed, vy: ny * t.bulletSpeed, r: towerBullet === 'grenade' ? 5 : (towerBullet === 'shotgun' ? 2.8 : 3.4), life: 999,
-      damage: t.damage, color: t.color, echo: false, towerBullet: true, towerId: t.id,
+      vx: nx * shotSpeed, vy: ny * shotSpeed, r: useBounce ? 4 : (towerBullet === 'grenade' ? 5 : (towerBullet === 'shotgun' ? 2.8 : 3.4)), life: 999,
+      damage: t.damage, color: useBounce ? '#7ef9d0' : t.color, echo: false, towerBullet: true, towerId: t.id, bounce: useBounce ? 3 : 0,
       pierce: t.pierce || 0, explosive: !!t.explosive,
       explosionRadius: t.explosionRadius || 0, explosionDamage: t.explosionDamage || 0,
       closeMul: t.closeMul || 1, critMul: t.critMul || 1, slow: !!t.slow, burn: !!t.burn, mark: !!t.mark,
@@ -4177,7 +4380,7 @@ function playerShoot(now) {
       showSkillToast(`炮口损坏 · 耐久 ${t.durability}`);
     }
   }
-  if (t.mag <= 0) startTowerReload(false);
+  if (!useBounce && t.mag <= 0) startTowerReload(false);
   S.singleFireQueued = false;
   updateTowerHud();
 }
@@ -4988,6 +5191,8 @@ function update(dt) {
   updateCardStackTimers(dt);
   updateTowerState(dt);
   updateTowerSecondary(dt);
+  updatePeregrineHeat(dt);
+  updateRedSkills(dt);
   updateLasers(dt);
   if (S.mobileTowerSniper) S.focusActive = true;
   const p = S.player;
@@ -5173,7 +5378,11 @@ function update(dt) {
   let towerTrigger = false;
   if (S.tower) {
     if (S.tower.mode === 'single') towerTrigger = !!S.singleFireQueued;
-    else towerTrigger = MOBILE ? (touchAim.active && touchAim.mag > 0.16) : (S.autoFireEnabled ? true : !!S.mouseHeld);
+    else if (MOBILE) {
+      towerTrigger = S.threeFingerMode ? !!touchFire.held : (touchAim.active && touchAim.mag > 0.16);
+    } else {
+      towerTrigger = S.autoFireEnabled ? true : !!S.mouseHeld;
+    }
   } else {
     towerTrigger = MOBILE ? (touchAim.active && touchAim.mag > 0.16) : true;
   }
@@ -5222,6 +5431,7 @@ function update(dt) {
     en.age += dt;
     if (en.delay > 0) { en.delay -= dt; continue; }
     if (en.hitFlash > 0) en.hitFlash -= dt;
+    if (en.isRegen && en.hp < en.maxHp) en.hp = Math.min(en.maxHp, en.hp + 5 * dt);
     if (en.burnT > 0) {
       en.burnT -= dt;
       en.hp -= 4 * dt;
@@ -5259,7 +5469,10 @@ function update(dt) {
       }
     } else if (en.type === 'tracker' || en.type === 'mini' || en.type === 'splitter') {
       en.x += nx * en.speed * speedMul * dt; en.y += ny * en.speed * speedMul * dt;
-    } else if (en.type === 'fortress') {
+    } else if (en.type === 'regen') {
+      en.x += nx * en.speed * speedMul * dt;
+      en.y += ny * en.speed * speedMul * dt;
+} else if (en.type === 'fortress') {
       // 堡垒：缓慢推进，按玩家速度预测落点精确射击
       en.x += nx * en.speed * speedMul * dt;
       en.y += ny * en.speed * speedMul * dt;
@@ -5298,6 +5511,14 @@ function update(dt) {
       }
     }
 
+    if (en.redShooter && !en.dormant) {
+      en.fireCd -= dt;
+      if (en.fireCd <= 0 && d < 680) {
+        en.fireCd = en.redFireRate || 1.5;
+        S.eBullets.push({ x: en.x, y: en.y, vx: nx * 300, vy: ny * 300, r: 5, life: 2.8, color: '#ff4055' });
+        sfx(260, 0.06, 'sawtooth', 0.018);
+      }
+    }
     if (S.map) {
       en.x = Math.max(en.r, Math.min(S.map.w - en.r, en.x));
       en.y = Math.max(en.r, Math.min(S.map.h - en.r, en.y));
@@ -5354,6 +5575,17 @@ function update(dt) {
       }
     }
 
+    if (b.homing && b.heatTarget && S.enemies.includes(b.heatTarget) && b.heatTarget.hp > 0) {
+      const desired = Math.atan2(b.heatTarget.y - b.y, b.heatTarget.x - b.x);
+      const cur = Math.atan2(b.vy, b.vx);
+      let diff = desired - cur;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      const turn = 7.5 * dt;
+      const na = Math.abs(diff) <= turn ? desired : cur + Math.sign(diff) * turn;
+      const sp = b.heatSpeed || 2200;
+      b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp;
+    }
     const sx = b.x, sy = b.y;
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     if (b.isSniper) {
@@ -5364,11 +5596,11 @@ function update(dt) {
     if (b.life <= 0 || (S.map && (b.x < -40 || b.x > S.map.w + 40 || b.y < -40 || b.y > S.map.h + 40))) { S.pBullets.splice(i, 1); continue; }
 
     // 墙体：线段检测，防止高速子弹穿模
-    let wallT = 2;
-    if (S.map) {
+    let wallT = 2, wallHit = null;
+    if (S.map && !b.ignoreWalls) {
       for (const wl of S.map.walls) {
         const t = segRectT(sx, sy, b.x, b.y, wl, b.r);
-        if (t >= 0 && t < wallT) wallT = t;
+        if (t >= 0 && t < wallT) { wallT = t; wallHit = wl; }
       }
     }
 
@@ -5444,6 +5676,18 @@ function update(dt) {
     if (wallT <= 1) {
       b.x = sx + (b.x - sx) * wallT;
       b.y = sy + (b.y - sy) * wallT;
+      if (b.bounce > 0 && wallHit) {
+        const outsideX = sx < wallHit.x || sx > wallHit.x + wallHit.w;
+        const outsideY = sy < wallHit.y || sy > wallHit.y + wallHit.h;
+        if (outsideX && !outsideY) b.vx = -b.vx;
+        else if (outsideY && !outsideX) b.vy = -b.vy;
+        else { b.vx = -b.vx; b.vy = -b.vy; }
+        b.x = sx; b.y = sy;
+        b.bounce -= 1;
+        for (let k = 0; k < 3; k++) S.particles.push({ x: b.x, y: b.y, vx: (Math.random() - .5) * 90, vy: (Math.random() - .5) * 90, life: .15, maxLife: .15, color: '126,249,208', size: 1.5 });
+        if (b.bounce < 0) S.pBullets.splice(i, 1);
+        continue;
+      }
       if (b.explosive) towerExplode(b, b.x, b.y);
       for (let k = 0; k < 4; k++) {
         const a = Math.random() * Math.PI * 2, sp = 30 + Math.random() * 90;
@@ -5584,6 +5828,9 @@ function killEnemy(idx, energyGain) {
   }
   S.particles.push({ x: en.x, y: en.y, vx: 0, vy: 0, life: .3, maxLife: .3, color: '255,255,255', size: en.r * 2, ring: true });
 
+  if (en.type === 'regen') {
+    spawnRedSkillAt(en.x, en.y, Math.random() < 0.5 ? 'rapid' : 'speed');
+  }
   if (en.type === 'fortress') {
     // 堡垒必掉方块
     S.powerups.push({
@@ -5808,6 +6055,7 @@ function render() {
 
   drawBlocks();
   drawLasers();
+  drawRedSkills();
   drawCraftStation();
 
   for (const e of S.echoes) {
@@ -5937,6 +6185,7 @@ function render() {
 
   drawPowerups();
   drawPlayer();
+  drawAimLaser();
   drawCardMeleeCharge();
   drawGuestPlayer();
   drawAiMate();
@@ -6997,28 +7246,51 @@ function drawPlayer() {
   if (S.tower && S.tower.mg) {
     const mg = S.tower.mg;
     const ext = Math.max(0, Math.min(1, mg.extend || 0));
-    const mx = -p.r * 0.55;
-    const ow = 12, oh = 22;
+    const innerLen = 8 + (30 - 8) * ext;
+    const innerH = 5.5 - (5.5 - 2.2) * ext;
+    ctx.save();
+    ctx.translate(-p.r * 0.55, 0);
+    ctx.rotate((mg.aimAngle || 0) - p.angle);
     ctx.fillStyle = 'rgba(10,15,22,.98)';
     ctx.strokeStyle = 'rgba(195,215,235,.72)';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(mx - ow / 2, -oh / 2, ow, oh, 2); else ctx.rect(mx - ow / 2, -oh / 2, ow, oh);
+    if (ctx.roundRect) ctx.roundRect(-2, -6, 16, 12, 2); else ctx.rect(-2, -6, 16, 12);
     ctx.fill(); ctx.stroke();
-    const innerLen = 8 + (30 - 8) * ext;
-    const innerH = 5.5 - (5.5 - 2.2) * ext;
     ctx.fillStyle = 'rgba(255,150,55,' + (0.42 + ext * 0.55) + ')';
     ctx.strokeStyle = 'rgba(20,16,8,.9)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.rect(mx - innerH / 2, -innerLen, innerH, innerLen);
+    ctx.rect(0, -innerH / 2, innerLen, innerH);
     ctx.fill(); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,205,150,.85)';
     ctx.beginPath();
-    ctx.moveTo(mx - innerH / 2, -innerLen);
-    ctx.lineTo(mx + innerH / 2, -innerLen);
+    ctx.moveTo(innerLen, -innerH / 2);
+    ctx.lineTo(innerLen, innerH / 2);
     ctx.stroke();
+    ctx.restore();
   }
+  ctx.restore();
+}
+
+function drawAimLaser() {
+  if (!MOBILE || !S.threeFingerMode || !touchAim.auxActive || !S.player) return;
+  const p = S.player;
+  const a = Math.atan2(touchAim.y, touchAim.x);
+  const nx = Math.cos(a), ny = Math.sin(a);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,60,75,.72)';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([10, 7]);
+  ctx.shadowColor = 'rgba(255,50,65,.85)';
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.moveTo(p.x + nx * (p.r + 8), p.y + ny * (p.r + 8));
+  ctx.lineTo(p.x + nx * 900, p.y + ny * 900);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(255,90,100,.9)';
+  ctx.beginPath(); ctx.arc(p.x + nx * (p.r + 8), p.y + ny * (p.r + 8), 2.5, 0, 7); ctx.fill();
   ctx.restore();
 }
 
@@ -7133,6 +7405,20 @@ function drawEnemy(en) {
     }
     ctx.closePath(); ctx.fillStyle = flash ? '#fff' : en.color; ctx.fill();
     ctx.fillStyle = 'rgba(10,11,16,.5)'; ctx.beginPath(); ctx.arc(0, 0, en.r * .35, 0, 7); ctx.fill();
+  } else if (en.type === 'regen') {
+    ctx.rotate(-en.age * 0.8);
+    ctx.beginPath();
+    for (let i = 0; i < 7; i++) {
+      const a = i / 7 * Math.PI * 2 - Math.PI / 2;
+      const x = Math.cos(a) * en.r * 1.05, y = Math.sin(a) * en.r * 1.05;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = flash ? '#fff' : en.color; ctx.fill();
+    ctx.strokeStyle = 'rgba(60,10,10,.65)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(40,255,150,.85)';
+    ctx.fillRect(-en.r * .12, -en.r * .46, en.r * .24, en.r * .92);
+    ctx.fillRect(-en.r * .46, -en.r * .12, en.r * .92, en.r * .24);
   } else if (en.type === 'fortress') {
     // 堡垒：不旋转的重型八角炮台
     ctx.rotate(-en.age * 1.2);
@@ -7532,11 +7818,43 @@ canvas.addEventListener('touchend', (e) => {
 // ============================================================
 const joyMoveEl = document.getElementById('joyMove');
 const joyAimEl = document.getElementById('joyAim');
+const joyFireEl = document.getElementById('joyFire');
+const aimAuxEl = document.getElementById('aimAux');
+const threeFingerToggleEl = document.getElementById('threeFingerToggle');
+let touchFire = { active: false, held: false };
 const mobilePauseEl = document.getElementById('mobilePause');
 const mSkillEls = {};
 document.querySelectorAll('.mSkill').forEach((b) => { mSkillEls[b.dataset.skill] = b; });
 const mSub = (name) => (mSkillEls[name] ? mSkillEls[name].querySelector('.sub') : null);
 let _mobileHudKey = '';
+
+function saveThreeFingerSetting(v) {
+  try { localStorage.setItem('echoes_three_finger_v1', v ? '1' : '0'); } catch (e) {}
+}
+function hideAimAux() {
+  if (aimAuxEl) aimAuxEl.style.display = 'none';
+  touchAim.auxActive = false;
+}
+function showAimAux(cx, cy, r) {
+  if (!aimAuxEl) return;
+  aimAuxEl.style.display = 'block';
+  aimAuxEl.style.width = aimAuxEl.style.height = (r * 2) + 'px';
+  aimAuxEl.style.left = (cx - r) + 'px';
+  aimAuxEl.style.top = (cy - r) + 'px';
+}
+function applyThreeFingerMode() {
+  if (!MOBILE) return;
+  document.body.classList.toggle('three-finger', !!S.threeFingerMode);
+  if (threeFingerToggleEl) threeFingerToggleEl.textContent = S.threeFingerMode ? '三指：开' : '三指：关';
+  if (joyAimEl) {
+    const lab = joyAimEl.querySelector('.joyLabel');
+    if (lab) lab.textContent = S.threeFingerMode ? '瞄准' : '瞄准 / 发射';
+  }
+  if (!S.threeFingerMode) {
+    touchFire.active = false; touchFire.held = false;
+    hideAimAux();
+  }
+}
 
 function toggleMobileTowerSniper() {
   if (!S.tower || S.tower.id !== 'peregrine') return;
@@ -7546,7 +7864,8 @@ function toggleMobileTowerSniper() {
   sfx(S.mobileTowerSniper ? 1300 : 500, 0.08, 'triangle', 0.025);
 }
 
-function bindJoystick(el, state) {
+function bindJoystick(el, state, opts = {}) {
+  const isAim = !!opts.aim;
   const knob = el.querySelector('.joyKnob');
   let pid = null, cx = 0, cy = 0, radius = 48;
   let aimHoldTimer = null, aimHoldAt = 0, aimHoldFired = false;
@@ -7591,7 +7910,7 @@ function bindJoystick(el, state) {
     if (el === joyAimEl) {
       if (aimHoldTimer) { clearTimeout(aimHoldTimer); aimHoldTimer = null; }
       const held = performance.now() - aimHoldAt;
-      if (!aimHoldFired && held < 420 && S.tower && (S.tower.mode === 'single' || S.mobileTowerSniper)) S.singleFireQueued = true;
+      if (!S.threeFingerMode && !aimHoldFired && held < 420 && S.tower && (S.tower.mode === 'single' || S.mobileTowerSniper)) S.singleFireQueued = true;
       aimHoldFired = false;
     }
     pid = null;
@@ -7604,8 +7923,41 @@ function bindJoystick(el, state) {
   el.addEventListener('lostpointercapture', end);
 }
 bindJoystick(joyMoveEl, touchMove);
-bindJoystick(joyAimEl, touchAim);
+bindJoystick(joyAimEl, touchAim, { aim: true });
+if (joyFireEl) {
+  const endFire = (e) => {
+    if (e && e.pointerId !== undefined) { try { joyFireEl.releasePointerCapture(e.pointerId); } catch (err) {} }
+    touchFire.active = false; touchFire.held = false;
+    joyFireEl.classList.remove('active');
+  };
+  joyFireEl.addEventListener('pointerdown', (e) => {
+    if (!MOBILE || !S.threeFingerMode) return;
+    e.preventDefault(); e.stopPropagation();
+    try { joyFireEl.setPointerCapture(e.pointerId); } catch (err) {}
+    touchFire.active = true; touchFire.held = true;
+    joyFireEl.classList.add('active');
+    if (S.tower && S.tower.mode === 'single') S.singleFireQueued = true;
+  });
+  joyFireEl.addEventListener('pointerup', endFire);
+  joyFireEl.addEventListener('pointercancel', endFire);
+  joyFireEl.addEventListener('lostpointercapture', endFire);
+}
+if (threeFingerToggleEl) {
+  threeFingerToggleEl.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    S.threeFingerMode = !S.threeFingerMode;
+    saveThreeFingerSetting(S.threeFingerMode);
+    applyThreeFingerMode();
+    showSkillToast(S.threeFingerMode ? '三指模式：瞄准与发射分离' : '两指模式：右摇杆瞄准/发射');
+  });
+}
+applyThreeFingerMode();
 document.getElementById('mobileReload')?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (S.running && !S.paused) startTowerReload(true); });
+document.getElementById('viewRange')?.addEventListener('input', (e) => {
+  S.viewRange = Math.max(20, Math.min(200, Number(e.target.value) || 100));
+  const val = document.getElementById('viewRangeVal');
+  if (val) val.textContent = Math.round(S.viewRange) + '%';
+});
 document.getElementById('autoFireToggle')?.addEventListener('click', (e) => {
   e.preventDefault(); e.stopPropagation();
   S.autoFireEnabled = !S.autoFireEnabled;
@@ -7883,8 +8235,12 @@ function showStart() {
       <div id="startGuestRow"><span>访客</span><input id="guestCode" maxlength="6" autocomplete="off" spellcheck="false" placeholder="输入房间号"><button data-action="guestJoin">直接加入</button></div>
       ${MOBILE ? '' : '<button id="debugToggle" data-action="debug">调试模式：直接进入卡槽 · 关</button>'}
       <div id="changelog" aria-label="更新日志">
-        <div class="clHead"><span>更新日志</span><span>v41</span></div>
+        <div class="clHead"><span>更新日志</span><span>v42</span></div>
         <div class="clList">
+          <div class="clItem">
+            <div class="clTop"><b>v42</b><span>2026-12-08</span></div>
+            <p>三指手机模式（独立瞄准/发射摇杆、辅助虚线圆与红色瞄准线）；宠物卡常驻到宠物全灭；山猫10弹丸/0.35s、灶神0.45s；游隼热追踪10发2倍榴弹；机枪按目标共线转向；第5关后红色技能与回生体；视野拉杆与相对视野技能；反弹子弹配方。</p>
+          </div>
           <div class="clItem">
             <div class="clTop"><b>v41</b><span>2026-12-07</span></div>
             <p>机枪炮塔进一步向主炮塔内部安装，外框与橙色伸缩内矩形整体内移，仍保持后置、与主炮垂直的朝向。</p>
