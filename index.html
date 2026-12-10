@@ -10,7 +10,6 @@
   window.SUPABASE_URL = 'https://rdxnhiyoobwyonyqygqc.supabase.co';
   window.SUPABASE_ANON_KEY = 'sb_publishable_g4TINCvwTK0j2HBHWd-sjQ_CquDL0U9';
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:100%;height:100%;overflow:hidden;background:#0a0b10;
@@ -393,7 +392,10 @@ body.mobile #cardAutoBar button{font-size:9px;padding:4px 7px}
 #craftFeedback.fail{background:rgba(255,45,60,.17);border-color:rgba(255,80,90,.85);color:#ffd8dc;box-shadow:0 0 20px rgba(255,60,70,.12)}
 #craftFeedback .cfTitle{font-size:15px;font-weight:900;letter-spacing:2px}
 #craftFeedback .cfText{font-size:10px;line-height:1.65;color:rgba(245,255,250,.85);font-weight:700}
-#joyFire{right:12px;bottom:180px;width:120px;height:120px;display:none}
+#joyFire{right:12px;bottom:180px;width:84px;height:84px;display:none;z-index:18}
+#joyFire .joyRing{top:12px;right:12px;bottom:12px;left:12px;inset:12px}
+#joyFire .joyKnob{width:38px;height:38px;margin:-19px 0 0 -19px}
+#joyFire .joyLabel{font-size:8px}
 body.three-finger #joyFire{display:block}
 #aimAux{position:fixed;z-index:13;border:2px dashed rgba(255,80,90,.7);border-radius:50%;pointer-events:none;display:none;box-shadow:0 0 18px rgba(255,60,70,.12)}
 #threeFingerToggle{position:fixed;right:14px;top:14px;z-index:16;padding:7px 10px;border-radius:7px;border:1px solid rgba(126,249,208,.35);background:rgba(6,14,20,.9);color:#bfffe9;font-family:inherit;font-size:9px;font-weight:900;letter-spacing:1px;display:none}
@@ -402,9 +404,38 @@ body.three-finger #threeFingerToggle{border-color:rgba(255,209,102,.7);color:#ff
 #viewRangeWrap{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:16;display:flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid rgba(126,249,208,.22);border-radius:8px;background:rgba(4,10,14,.78);font-family:Consolas,monospace;font-size:9px;color:rgba(190,235,225,.82)}
 #viewRangeWrap.hidden{display:none}
 #viewRange{width:130px;accent-color:#7ef9d0}
+#bootSplash{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#070910;color:#dce9ff;font-family:-apple-system,"Microsoft YaHei",sans-serif;transition:opacity .35s}
+#bootSplash.done{opacity:0;pointer-events:none}
+#bootSplash .bootTitle{font-size:34px;font-weight:900;letter-spacing:6px;color:#7ef9d0;text-shadow:0 0 24px rgba(126,249,208,.25)}
+#bootSplash .bootText{margin-top:14px;font-size:12px;color:rgba(190,215,240,.6);letter-spacing:2px}
+#game{top:0;right:0;bottom:0;left:0;inset:0}
+.overlay{top:0;right:0;bottom:0;left:0;inset:0}
+#startScreen{top:0;right:0;bottom:0;left:0;inset:0}
+#startBg{top:-50%;right:-50%;bottom:-50%;left:-50%;inset:-50%}
+#rotateHint{top:0;right:0;bottom:0;left:0;inset:0}
+.joyRing{top:18px;right:18px;bottom:18px;left:18px;inset:18px}
+.joySmall{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;border:1px dashed rgba(255,209,102,.55);pointer-events:none;display:none}
+body.mobile:not(.three-finger) #joyAim .joySmall{display:block}
+body.three-finger #joyAim .joySmall{display:none}
+.mpLan{margin:12px 0 14px;padding:10px 12px;border:1px solid rgba(126,249,208,.18);border-radius:10px;background:rgba(5,14,18,.55)}
+.mpLanTitle{font-size:11px;font-weight:900;letter-spacing:2px;color:#9ef9d8;margin-bottom:8px}
 </style>
 </head>
 <body>
+<div id="bootSplash"><div class="bootTitle">时之残影</div><div class="bootText">正在加载…</div></div>
+<script>
+window.__bootTimer = setTimeout(function () {
+  if (!window.__gameReady) {
+    var b = document.getElementById("bootSplash");
+    if (b) { var t = b.querySelector(".bootText"); if (t) t.textContent = "加载失败：请使用较新的 Chrome，或检查网络/CDN"; }
+  }
+}, 12000);
+window.addEventListener("error", function () {
+  if (window.__gameReady) return;
+  var b = document.getElementById("bootSplash");
+  if (b) { var t = b.querySelector(".bootText"); if (t) t.textContent = "加载出错：浏览器版本过低或脚本异常"; }
+});
+</script>
 <div id="stage">
 <canvas id="game"></canvas>
 
@@ -463,7 +494,7 @@ body.three-finger #threeFingerToggle{border-color:rgba(255,209,102,.7);color:#ff
     <span class="joyLabel">移动</span>
   </div>
   <div id="joyAim" class="joy">
-    <div class="joyRing"></div><div class="joyKnob"></div>
+    <div class="joyRing"></div><div class="joySmall"></div><div class="joyKnob"></div>
     <span class="joyLabel">瞄准 / 发射</span>
   </div>
   <div id="joyFire" class="joy">
@@ -764,8 +795,8 @@ const TOWER_TEMPLATES = [
     sound:'peregrine', turn:540, note:'超远程高伤，换弹慢，近战差'
   },
   {
-    id:'lynx', name:'山猫-12', mode:'single', spread:100, vision:20, magSize:60,
-    interval:0.35, damage:8, muzzleK:0.00005, durability:85, bulletSpeed:540,
+    id:'lynx', name:'山猫-12', mode:'single', spread:10, vision:20, magSize:60,
+    interval:0.7, damage:8, muzzleK:0.00005, durability:85, bulletSpeed:2160,
     reserve:480, reload:2.0, pellets:10, pierce:0, bulletType:'shotgun', color:'#ffd166',
     sound:'lynx', turn:900, note:'近距爆发清群，散射和振动极大'
   },
@@ -882,7 +913,7 @@ function buildTower(l) {
   t.soundMul = mods.soundMul || 1;
   t.durabilityMax = t.durability;
   t.turn = base.turn || 150;
-  t.mg = t.mode === 'single' ? { fireCd: 0, acquireCd: 0, target: null, mag: 2000, magSize: 2000, mags: 0, interval: 0.13, retarget: 1, damage: 2, speed: 1200, range: 260, spread: 0.1745, extend: 0, extendTarget: 0, aimAngle: 0 } : null;
+  t.mg = t.mode === 'single' ? { fireCd: 0, acquireCd: 0, target: null, mag: 2000, magSize: 2000, mags: 0, interval: 0.15, retarget: 1, damage: 2, speed: 1200, range: 260, spread: 0.1745, extend: 0, extendTarget: 0, aimAngle: 0 } : null;
   t.heat = t.id === 'peregrine' ? { ammo: 10, max: 10, cd: 10, interval: 10 } : null;
   t.bounceAmmo = 0;
   t.mag = t.magSize;
@@ -4351,12 +4382,19 @@ function playerShoot(now) {
 
   const extra = (S.spreadStacks || 0) + (S.buffs.spread > 0 ? 2 : 0);
   const count = Math.max(1, (t.pellets || 1) + extra);
-  const spreadRad = (t.spread / 100) * (t.bulletType === 'shotgun' ? 0.34 : 0.16) * (S.focusActive ? 0.45 : 1);
+  const isShotgun = t.bulletType === 'shotgun';
+  const shotgunHalf = 5 * Math.PI / 180;
+  const spreadRad = isShotgun ? (shotgunHalf * 2) : ((t.spread / 100) * 0.16 * (S.focusActive ? 0.45 : 1));
   const towerBullet = t.bulletType || 'normal';
   const shotSpeed = useBounce ? t.bulletSpeed * 1.5 : t.bulletSpeed;
 
   for (let i = 0; i < count; i++) {
-    const off = (i - (count - 1) / 2) * (count > 1 ? spreadRad / Math.max(1, count - 1) : 0) + (Math.random() - 0.5) * spreadRad * 0.55;
+    let off;
+    if (isShotgun) {
+      off = count > 1 ? ((i / (count - 1)) - 0.5) * 2 * shotgunHalf : 0;
+    } else {
+      off = (i - (count - 1) / 2) * (count > 1 ? spreadRad / Math.max(1, count - 1) : 0) + (Math.random() - 0.5) * spreadRad * 0.55;
+    }
     const a = baseAngle + off;
     const nx = Math.cos(a), ny = Math.sin(a);
     S.pBullets.push({
@@ -5217,7 +5255,7 @@ function update(dt) {
   if (netRole === 'guest') { netGuestUpdate(dt, mw); return; }
   if (!S.sniperMode && p) {
     const desired = Math.atan2(mw.y - p.y, mw.x - p.x);
-    let diff = desired - (S.towerAngle ?? p.angle);
+    let diff = desired - ((S.towerAngle !== undefined && S.towerAngle !== null) ? S.towerAngle : p.angle);
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
     const maxStep = (S.tower ? (S.tower.turn || 150) : 150) * Math.PI / 180 * dt;
@@ -5382,7 +5420,7 @@ function update(dt) {
   if (S.tower) {
     if (S.tower.mode === 'single') towerTrigger = !!S.singleFireQueued;
     else if (MOBILE) {
-      towerTrigger = S.threeFingerMode ? !!touchFire.held : (touchAim.active && touchAim.mag > 0.16);
+      towerTrigger = S.threeFingerMode ? !!touchFire.held : (touchAim.active && touchAim.mag > 0.5);
     } else {
       towerTrigger = S.autoFireEnabled ? true : !!S.mouseHeld;
     }
@@ -7859,7 +7897,7 @@ const joyAimEl = document.getElementById('joyAim');
 const joyFireEl = document.getElementById('joyFire');
 const aimAuxEl = document.getElementById('aimAux');
 const threeFingerToggleEl = document.getElementById('threeFingerToggle');
-let touchFire = { active: false, held: false };
+let touchFire = { active: false, held: false, pid: null };
 const mobilePauseEl = document.getElementById('mobilePause');
 const mSkillEls = {};
 document.querySelectorAll('.mSkill').forEach((b) => { mSkillEls[b.dataset.skill] = b; });
@@ -7922,7 +7960,6 @@ function bindJoystick(el, state, opts = {}) {
     if (!MOBILE || pid !== null) return;
     e.preventDefault(); e.stopPropagation();
     pid = e.pointerId;
-    try { el.setPointerCapture(pid); } catch (err) {}
     const r = el.getBoundingClientRect();
     const c = toStagePoint(r.left + r.width / 2, r.top + r.height / 2);
     cx = c.x; cy = c.y;
@@ -7948,7 +7985,7 @@ function bindJoystick(el, state, opts = {}) {
     if (el === joyAimEl) {
       if (aimHoldTimer) { clearTimeout(aimHoldTimer); aimHoldTimer = null; }
       const held = performance.now() - aimHoldAt;
-      if (!S.threeFingerMode && !aimHoldFired && held < 420 && S.tower && (S.tower.mode === 'single' || S.mobileTowerSniper)) S.singleFireQueued = true;
+      if (!S.threeFingerMode && !aimHoldFired && held < 420 && state.mag > 0.5 && S.tower && (S.tower.mode === 'single' || S.mobileTowerSniper)) S.singleFireQueued = true;
       aimHoldFired = false;
     }
     pid = null;
@@ -7971,7 +8008,6 @@ if (joyFireEl) {
   joyFireEl.addEventListener('pointerdown', (e) => {
     if (!MOBILE || !S.threeFingerMode) return;
     e.preventDefault(); e.stopPropagation();
-    try { joyFireEl.setPointerCapture(e.pointerId); } catch (err) {}
     touchFire.active = true; touchFire.held = true;
     joyFireEl.classList.add('active');
     if (S.tower && S.tower.mode === 'single') S.singleFireQueued = true;
@@ -7990,13 +8026,16 @@ if (threeFingerToggleEl) {
   });
 }
 applyThreeFingerMode();
-document.getElementById('mobileReload')?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (S.running && !S.paused) startTowerReload(true); });
-document.getElementById('viewRange')?.addEventListener('input', (e) => {
+const mobileReloadBtn = document.getElementById('mobileReload');
+if (mobileReloadBtn) mobileReloadBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (S.running && !S.paused) startTowerReload(true); });
+const viewRangeInput = document.getElementById('viewRange');
+if (viewRangeInput) viewRangeInput.addEventListener('input', (e) => {
   S.viewRange = Math.max(20, Math.min(200, Number(e.target.value) || 100));
   const val = document.getElementById('viewRangeVal');
   if (val) val.textContent = Math.round(S.viewRange) + '%';
 });
-document.getElementById('autoFireToggle')?.addEventListener('click', (e) => {
+const autoFireToggleBtn = document.getElementById('autoFireToggle');
+if (autoFireToggleBtn) autoFireToggleBtn.addEventListener('click', (e) => {
   e.preventDefault(); e.stopPropagation();
   S.autoFireEnabled = !S.autoFireEnabled;
   saveAutoFireSetting(S.autoFireEnabled);
@@ -8270,11 +8309,19 @@ function showStart() {
       <button id="startBtn" data-action="start">单 人</button>
       <button id="startMulti" data-action="multiplayer">双 人</button>
       <div id="changelog" aria-label="更新日志">
-        <div class="clHead"><span>更新日志</span><span>v43</span></div>
+        <div class="clHead"><span>更新日志</span><span>v45</span></div>
         <div class="clList">
           <div class="clItem">
+            <div class="clTop"><b>v45</b><span>2026-12-10</span></div>
+            <p>三指模式改为发射摇杆缩小并位于方向摇杆右上方；山猫夹角收窄至左右5°、间隔0.7s；机枪间隔0.15s；双人界面新增离线局域网入口，可通过本机 node server.js 在无互联网环境联机。</p>
+          </div>
+          <div class="clItem">
+            <div class="clTop"><b>v44</b><span>2026-12-09</span></div>
+            <p>修正霰弹为弹速×4（初速2160，发射间隔0.35s）；三指模式瞄准/发射摇杆改为并排并取消指针捕获，支持同时操作；二指模式右侧摇杆增加小圈/大圈，小圈内不发射；Supabase 改为按需加载，新增启动占位/错误提示并移除可选链，改善老 Chrome/Win7 加载。</p>
+          </div>
+          <div class="clItem">
             <div class="clTop"><b>v43</b><span>2026-12-08</span></div>
-            <p>山猫霰弹射速提高4倍（0.0875s）；第10关后每关按关数生成炮塔怪（HP100、单发0.5s、伤害0.5）；开始界面只保留单人和双人两个主入口，访客加入移入双人界面。</p>
+            <p>山猫霰弹弹速提高4倍（初速2160，间隔0.35s）；第10关后每关按关数生成炮塔怪（HP100、单发0.5s、伤害0.5）；开始界面只保留单人和双人两个主入口，访客加入移入双人界面。</p>
           </div>
           <div class="clItem">
             <div class="clTop"><b>v42</b><span>2026-12-08</span></div>
@@ -8430,6 +8477,7 @@ let netInputT = 0;
 let sb = null;
 let sbChannel = null;
 let sbMode = false;
+let forceLan = false;
 let sbUserId = '';
 let guestMode = false;
 let guestNameBackup = '玩家';
@@ -8479,7 +8527,29 @@ function mpSendName() {
   if (mpSocket && mpSocket.readyState === 1) mpSend({ type: 'name', name: playerName });
 }
 
+let sbLibLoading = false, sbLibWaiters = [], sbLibFailed = false;
+function ensureSupabaseLibrary(cb) {
+  if (window.supabase && window.supabase.createClient) { cb(true); return; }
+  if (!window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) { cb(false); return; }
+  if (sbLibFailed) { cb(false); return; }
+  sbLibWaiters.push(cb);
+  if (sbLibLoading) return;
+  sbLibLoading = true;
+  const sc = document.createElement('script');
+  sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  sc.async = true;
+  sc.onload = () => { sbLibLoading = false; const ok = !!(window.supabase && window.supabase.createClient); if (!ok) sbLibFailed = true; sbLibWaiters.splice(0).forEach(f => f(ok)); };
+  sc.onerror = () => { sbLibLoading = false; sbLibFailed = true; sbLibWaiters.splice(0).forEach(f => f(false)); };
+  document.head.appendChild(sc);
+}
 function mpConnect() {
+  if (!forceLan && window.SUPABASE_URL && window.SUPABASE_ANON_KEY && !(window.supabase && window.supabase.createClient)) {
+    if (sbLibFailed) { mpConnected = false; mpStatusMsg = '多人组件加载失败，请检查网络或使用房间服务器'; renderMpLobby(); return; }
+    mpStatusMsg = '正在加载多人组件…';
+    renderMpLobby();
+    ensureSupabaseLibrary(ok => { if (ok) mpConnect(); else { mpConnected = false; mpStatusMsg = '多人组件加载失败，请检查网络'; renderMpLobby(); } });
+    return;
+  }
   if (supabaseConfigured()) {
     sbMode = true;
     if (sb) { mpConnected = true; renderMpLobby(); }
@@ -8494,7 +8564,7 @@ function mpConnect() {
     return;
   }
   if (mpSocket && (mpSocket.readyState === 0 || mpSocket.readyState === 1)) return;
-  mpStatusMsg = '正在连接房间服务器…';
+  mpStatusMsg = forceLan ? '正在连接离线局域网…' : '正在连接房间服务器…';
   renderMpLobby();
   try {
     mpSocket = new WebSocket(url);
@@ -8792,7 +8862,7 @@ function showMultiplayer() {
   currentUI = 'multiplayer';
   overlay.classList.add('scroll');
   overlay.classList.remove('start-mode');
-  const backendLabel = supabaseConfigured() ? 'Supabase Realtime' : (mpUrl() || '未配置房间服务器');
+  const backendLabel = forceLan ? '离线局域网 WebSocket' : (supabaseConfigured() ? 'Supabase Realtime' : (mpUrl() || '未配置房间服务器'));
   const subText = guestMode
     ? '访客模式：只需房间号，自动生成访客名字。房主开始后直接进入游戏。'
     : '开房后把 6 位房间号发给朋友。房主可等真人加入，或直接 AI 补位。当前支持 Supabase Realtime（无需 Node 服务器），也保留原 WebSocket 服务器回退。';
@@ -8806,7 +8876,7 @@ function showMultiplayer() {
       ${nameRow}
       <div id="mpBody"></div>
       <div class="mpStatus" id="mpStatus"></div>
-      <div class="mpActions"><button data-action="guestToggle" class="secondary">${guestMode ? '房主模式' : '访客快速加入'}</button><button data-action="mpBack" class="secondary">返回开始界面</button></div>
+      <div class="mpActions"><button data-action="guestToggle" class="secondary">${guestMode ? '房主模式' : '访客快速加入'}</button>${forceLan ? '<button data-action="lanOff" class="secondary">在线模式</button>' : ''}<button data-action="mpBack" class="secondary">返回开始界面</button></div>
       <div class="mpHint">连接：${backendLabel}<br>Supabase 模式需要在 index.html 填入项目 URL 与 anon public key；旧 Node 模式则填 wss:// 地址。</div>
     </div>
   `;
@@ -9199,7 +9269,33 @@ overlay.addEventListener('click', (e) => {
     return;
   }
   if (act === 'towerBack') { showStart(); return; }
-    if (act === 'guestToggle') {
+    if (act === 'lanConnect') {
+    const inp = document.getElementById('lanHost');
+    let host = inp ? String(inp.value || '').trim() : '';
+    host = host.replace(/^https?:\/\//i, '').replace(/^wss?:\/\//i, '').replace(/\/+$/, '');
+    if (!host) host = (location.hostname || '127.0.0.1');
+    if (!/:\d+$/.test(host)) host += ':8787';
+    window.ROOM_SERVER_URL = ((location.protocol === 'https:') ? 'wss://' : 'ws://') + host;
+    forceLan = true;
+    sbMode = false;
+    mpConnected = false;
+    mpRoom = null;
+    mpRoomRole = 'host';
+    mpStatusMsg = '正在连接离线局域网 ' + host + '…';
+    if (mpSocket) { try { mpSocket.close(); } catch (e) {} mpSocket = null; }
+    showMultiplayer();
+    return;
+  }
+  if (act === 'lanOff') {
+    forceLan = false;
+    mpConnected = false;
+    mpRoom = null;
+    mpStatusMsg = '';
+    if (mpSocket) { try { mpSocket.close(); } catch (e) {} mpSocket = null; }
+    showMultiplayer();
+    return;
+  }
+  if (act === 'guestToggle') {
     guestMode = !guestMode;
     if (guestMode) playerName = '访客-' + Math.floor(1000 + Math.random() * 9000);
     showMultiplayer();
@@ -9263,6 +9359,12 @@ if (/[?&]debug=1(?:&|$)/.test(location.search)) {
 loadCardPrefs();
 loadPlayerName();
 showStart();
+window.__gameReady = true;
+clearTimeout(window.__bootTimer);
+(function () {
+  var b = document.getElementById('bootSplash');
+  if (b) { b.classList.add('done'); setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 450); }
+})();
 window.addEventListener('pagehide', () => {
   if (S.running && S.player) saveVisionState(S.visionBank + S.visionTimer);
 });
