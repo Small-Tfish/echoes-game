@@ -419,6 +419,10 @@ body.mobile:not(.three-finger) #joyAim .joySmall{display:block}
 body.three-finger #joyAim .joySmall{display:none}
 .mpLan{margin:12px 0 14px;padding:10px 12px;border:1px solid rgba(126,249,208,.18);border-radius:10px;background:rgba(5,14,18,.55)}
 .mpLanTitle{font-size:11px;font-weight:900;letter-spacing:2px;color:#9ef9d8;margin-bottom:8px}
+#mapModeHud{position:fixed;left:18px;top:72px;z-index:15;display:flex;flex-direction:column;gap:3px;padding:9px 13px;border-left:3px solid rgba(126,249,208,.7);background:rgba(4,12,14,.74);border-radius:0 8px 8px 0;pointer-events:none;font-family:Consolas,monospace}
+#mapModeHud.hidden{display:none}
+#mapModeHud b{font-size:11px;letter-spacing:1.5px;color:#9ef9d8}
+#mapModeHud span{font-size:9px;color:rgba(190,230,220,.65)}
 </style>
 </head>
 <body>
@@ -476,6 +480,7 @@ window.addEventListener("error", function () {
 <div id="buffs"></div>
 <div id="towerHud" class="hidden"></div>
 <div id="viewRangeWrap" class="hidden"><span>视野</span><input id="viewRange" type="range" min="20" max="200" step="1" value="100"><span id="viewRangeVal">100%</span></div>
+<div id="mapModeHud" class="hidden"></div>
 <div id="laserHud" class="hidden"></div>
 <button id="autoFireToggle" class="hidden">连发：按住</button>
 <div id="craftFeedback"></div>
@@ -1202,7 +1207,7 @@ const S = {
   eggStacks: 0, petCd: 0, pets: [],
   blockItems: 0, blocks: [],
   cardMode: false, skillHudHidden: false, deleteArmed: 0, cards: [], skillBadgePop: {}, skillBadgePrev: {},
-  cardBag: {}, cardConsumed: {}, rapidLayers: [], spreadLayers: [], craftStation: null, craftNear: false, craftRects: [], craftCardHits: [],
+  cardBag: {}, cardConsumed: {}, rapidLayers: [], spreadLayers: [], craftStation: null, craftStations: [], craftNear: false, mapMode: false, mapState: null, craftRects: [], craftCardHits: [],
 
   map: null, cam: { x: 0, y: 0, zoom: 1 }, mini: { global: false, hot: false }, visionTimer: 0, visionBank: 0,
   burrowTimer: 0, burrowCd: 0, goldenTimer: 0,
@@ -1286,7 +1291,7 @@ function initGame() {
   applyThreeFingerMode(); S.mobileTowerSniper = false; S.towerAngle = -Math.PI / 2;
   S.cardBag = Object.assign({}, CARD_BAG_START);
   S.cardConsumed = {};
-  S.craftStation = null; S.craftNear = false; S.craftRects = []; S.craftCardHits = [];
+  S.craftStation = null; S.craftStations = []; S.craftNear = false; S.craftRects = []; S.craftCardHits = [];
   if (MOBILE) {
     const ms = document.getElementById('mobileSkills');
     if (ms) ms.style.display = '';
@@ -1319,7 +1324,10 @@ function initGame() {
 
   S.mouse = { x: W / 2, y: H / 2 - 150 };
   if (debugCardMode) S.wave = PRESET_WAVES;
-  nextWave();
+  if (S.mapMode) initMapMode(); else nextWave();
+  const mapHudEl = document.getElementById('mapModeHud');
+  if (mapHudEl) mapHudEl.classList.toggle('hidden', !S.mapMode);
+  if (!S.mapMode) { const mh = document.getElementById('minimapHint'); if (mh) mh.textContent = '按住 M 全局'; }
   if (debugCardMode) S.banner.text = 'DEBUG · ' + S.banner.text;
   S.banner.life = Math.max(S.banner.life, 1.5);
   updateHUD();
@@ -2797,6 +2805,429 @@ function rectsOverlap(a, b, pad) {
          a.y - pad < b.y + b.h && a.y + a.h + pad > b.y;
 }
 
+const MAP_MODE_DATA = {"cell":4,"grid":146,"rects":[[0,0,146,3],[0,3,126,1],[129,3,17,1],[0,4,10,1],[18,4,15,1],[38,4,13,1],[56,4,52,1],[113,4,7,1],[131,4,15,1],[0,5,8,1],[20,5,11,1],[43,5,6,1],[80,5,25,1],[135,5,11,1],[0,6,7,1],[20,6,10,1],[44,6,4,1],[58,5,15,2],[80,6,24,1],[58,7,14,1],[84,7,19,1],[136,6,10,2],[0,7,6,2],[58,8,13,1],[85,8,17,1],[139,8,7,1],[21,7,9,3],[141,9,5,1],[0,9,5,2],[22,10,8,1],[58,9,12,2],[87,9,14,2],[117,10,5,1],[12,11,4,1],[113,11,13,1],[142,10,4,2],[11,12,6,1],[22,11,9,2],[88,11,13,2],[110,12,18,1],[23,13,8,1],[41,13,6,1],[89,13,12,1],[109,13,19,1],[143,12,3,2],[0,11,4,4],[40,14,9,1],[59,11,11,4],[89,14,11,1],[108,14,20,1],[132,14,3,1],[39,15,11,1],[79,15,2,1],[89,15,10,1],[108,15,19,1],[131,15,5,1],[142,14,4,2],[10,13,8,4],[39,16,12,1],[59,15,10,2],[78,16,5,1],[107,16,19,1],[130,16,6,1],[11,17,7,1],[24,14,7,4],[78,17,6,1],[90,16,9,2],[107,17,15,1],[129,17,7,1],[39,17,13,2],[77,18,8,1],[91,18,7,1],[107,18,12,1],[128,18,7,1],[143,16,3,3],[40,19,12,1],[106,19,11,1],[127,19,8,1],[41,20,12,1],[76,19,10,2],[92,19,6,2],[106,20,10,1],[124,20,11,1],[140,20,1,1],[142,19,4,2],[11,18,6,4],[43,21,10,1],[93,21,4,1],[106,21,9,1],[122,21,13,1],[0,15,5,8],[45,22,8,1],[94,22,3,1],[120,22,15,1],[139,21,7,2],[75,21,12,3],[106,22,8,2],[119,23,15,1],[140,23,6,1],[24,18,6,7],[76,24,12,1],[106,24,7,1],[118,24,16,1],[76,25,13,1],[117,25,16,1],[0,23,4,4],[46,23,7,4],[77,26,12,1],[22,25,8,3],[78,27,12,1],[135,27,2,1],[22,28,9,1],[45,27,8,2],[79,28,13,1],[141,24,5,5],[44,29,8,1],[60,17,9,13],[79,29,14,1],[12,22,5,9],[22,29,10,2],[43,30,8,1],[80,30,13,1],[116,26,17,5],[135,28,3,3],[22,31,13,1],[42,31,9,1],[60,30,10,2],[81,31,14,1],[104,25,9,7],[117,31,16,1],[136,31,2,1],[22,32,15,1],[41,32,9,1],[81,32,16,1],[120,32,13,1],[23,33,27,1],[82,33,16,1],[123,33,10,1],[11,31,6,4],[24,34,26,1],[83,34,15,1],[124,34,9,1],[135,34,1,1],[24,35,25,1],[61,32,9,4],[106,32,7,4],[125,35,11,1],[26,36,22,1],[61,36,13,1],[84,35,14,2],[126,36,10,1],[0,27,5,11],[27,37,20,1],[61,37,14,1],[84,37,15,1],[107,36,6,2],[126,37,8,1],[11,35,5,4],[28,38,15,1],[61,38,16,1],[83,38,16,1],[107,38,7,1],[125,38,10,1],[140,29,6,10],[33,39,5,1],[60,39,18,1],[82,39,17,1],[107,39,8,1],[126,39,9,1],[34,40,3,1],[59,40,40,1],[107,40,9,1],[124,40,11,1],[141,39,5,2],[57,41,43,1],[107,41,12,1],[122,41,13,1],[55,42,45,1],[107,42,28,1],[54,43,46,1],[137,43,2,1],[140,41,6,3],[0,38,4,7],[10,39,6,6],[47,44,53,1],[42,45,58,1],[108,43,27,3],[137,44,9,2],[10,45,7,2],[39,46,61,1],[109,46,26,1],[11,47,7,1],[35,47,65,1],[110,47,24,1],[138,46,8,2],[11,48,8,1],[32,48,68,1],[111,48,23,1],[139,48,7,1],[0,45,5,5],[11,49,9,1],[28,49,44,1],[73,49,2,1],[77,49,24,1],[112,49,22,1],[140,49,6,1],[0,50,4,1],[12,50,9,1],[25,50,1,1],[27,50,40,1],[84,50,17,1],[114,50,4,1],[121,50,13,1],[12,51,10,1],[24,51,40,1],[86,51,15,1],[141,50,5,2],[13,52,37,1],[58,52,4,1],[88,52,13,1],[123,51,12,2],[137,52,2,1],[0,51,3,3],[14,53,32,1],[137,53,3,1],[15,54,30,1],[89,53,12,2],[124,53,9,2],[138,54,1,1],[15,55,26,1],[15,56,22,1],[138,56,3,1],[0,54,4,4],[15,57,20,1],[90,55,11,3],[123,55,9,3],[137,57,4,1],[142,52,4,6],[15,58,18,1],[46,58,1,1],[58,58,4,1],[92,58,11,1],[123,58,10,1],[137,58,9,1],[15,59,16,1],[46,59,2,1],[55,59,7,1],[76,59,3,1],[92,59,12,1],[122,59,12,1],[140,59,6,1],[54,60,10,1],[75,60,5,1],[92,60,14,1],[109,60,7,1],[14,60,17,2],[53,61,12,1],[74,61,7,1],[92,61,27,1],[121,60,12,2],[142,60,4,2],[0,58,5,5],[40,62,4,1],[74,62,8,1],[0,63,6,1],[15,62,16,2],[74,63,9,1],[39,63,6,2],[52,62,13,3],[92,62,41,3],[0,64,7,2],[38,65,7,1],[74,64,10,2],[136,65,2,1],[141,62,5,4],[38,66,6,1],[52,65,14,2],[73,66,11,1],[0,66,6,2],[15,64,15,4],[39,67,3,1],[50,67,16,1],[93,65,39,3],[135,66,3,2],[140,66,6,2],[15,68,16,1],[39,68,2,1],[73,67,12,2],[93,68,38,1],[135,68,2,1],[139,68,7,1],[0,68,7,2],[16,69,15,1],[94,69,37,1],[135,69,1,1],[0,70,6,1],[73,69,13,2],[96,70,24,1],[124,70,6,1],[138,69,8,2],[17,70,14,2],[50,68,15,4],[97,71,5,1],[103,71,16,1],[127,71,2,1],[18,72,14,1],[49,72,16,1],[74,71,12,2],[103,72,7,1],[137,71,9,2],[19,73,14,1],[47,73,18,1],[74,73,11,1],[104,73,2,1],[136,73,5,1],[0,71,5,4],[20,74,14,1],[45,74,20,1],[76,74,8,1],[136,74,3,1],[0,75,6,1],[20,75,17,1],[42,75,23,1],[77,75,6,1],[137,75,1,1],[142,73,4,3],[0,76,7,1],[79,76,2,1],[0,77,8,1],[20,76,45,2],[136,76,3,2],[141,76,5,2],[0,78,9,1],[21,78,43,1],[135,78,5,1],[0,79,11,1],[22,79,42,1],[136,79,4,1],[0,80,12,1],[24,80,40,1],[103,80,7,1],[137,80,4,1],[142,78,4,3],[0,81,13,1],[24,81,39,1],[74,81,4,1],[101,81,10,1],[127,81,3,1],[137,81,9,1],[24,82,38,1],[73,82,8,1],[100,82,12,1],[126,82,7,1],[138,82,8,1],[0,82,15,2],[24,83,37,1],[72,83,12,1],[125,83,9,1],[139,83,7,1],[25,84,33,1],[72,84,13,1],[99,83,13,2],[124,84,10,1],[26,85,30,1],[72,85,14,1],[99,85,14,1],[123,85,11,1],[140,84,6,2],[0,84,16,3],[27,86,26,1],[72,86,15,1],[98,86,15,1],[70,87,17,1],[27,87,18,2],[71,88,16,1],[123,86,12,3],[27,89,13,1],[98,87,16,3],[141,86,5,4],[0,87,17,4],[41,89,2,2],[72,89,15,2],[0,91,5,1],[9,91,8,1],[73,91,13,1],[122,89,13,3],[0,92,4,1],[10,92,7,1],[28,90,12,3],[74,92,11,1],[97,90,17,3],[122,92,12,1],[10,93,8,1],[78,93,4,1],[122,93,11,1],[10,94,9,1],[122,94,9,1],[10,95,10,1],[51,95,9,1],[122,95,8,1],[10,96,11,1],[96,93,19,4],[142,90,4,7],[11,97,10,1],[28,93,11,5],[48,96,18,2],[96,97,11,1],[110,97,5,1],[122,96,7,2],[12,98,9,1],[47,98,20,1],[96,98,10,1],[113,98,2,1],[0,93,3,7],[13,99,9,1],[74,99,4,1],[96,99,9,1],[122,98,6,2],[141,97,5,3],[13,100,10,1],[72,100,8,1],[122,100,7,1],[140,100,6,1],[70,101,13,1],[123,101,6,1],[0,100,4,3],[14,101,10,2],[46,99,21,4],[95,100,10,3],[113,102,3,1],[123,102,7,1],[141,101,5,2],[29,98,9,6],[45,103,22,1],[70,102,14,2],[112,103,5,1],[123,103,14,1],[142,103,4,1],[45,104,13,1],[59,104,4,1],[64,104,3,1],[71,104,3,1],[112,104,6,1],[123,104,15,1],[13,103,12,3],[44,105,11,1],[59,105,8,1],[75,104,11,2],[95,103,11,3],[113,105,5,1],[123,105,16,1],[141,104,5,2],[0,103,5,4],[14,106,11,1],[44,106,12,1],[63,106,3,1],[72,106,14,1],[114,106,2,1],[124,106,22,1],[0,107,6,1],[15,107,10,1],[29,104,8,4],[43,107,15,1],[63,107,2,1],[73,107,13,1],[125,107,21,1],[0,108,7,1],[16,108,9,1],[75,108,12,1],[95,106,12,3],[133,108,13,1],[17,109,8,1],[42,108,15,2],[94,109,13,1],[134,109,12,1],[29,108,9,3],[42,110,12,1],[116,110,4,1],[138,110,8,1],[17,110,7,2],[29,111,10,1],[42,111,11,1],[55,110,3,2],[74,109,13,3],[94,110,12,2],[114,111,7,1],[140,111,6,1],[0,109,6,4],[30,112,9,1],[44,112,9,1],[76,112,11,1],[94,112,11,1],[114,112,8,1],[141,112,5,1],[0,113,7,1],[16,112,8,2],[73,113,14,1],[94,113,10,1],[113,113,10,1],[45,113,8,2],[64,113,2,2],[72,114,15,1],[111,114,15,1],[130,114,5,1],[0,114,5,2],[15,114,9,2],[55,115,3,1],[69,115,2,1],[75,115,11,1],[14,116,10,1],[31,113,8,4],[45,115,7,2],[53,116,4,1],[69,116,3,1],[110,115,26,2],[12,117,12,1],[45,117,12,1],[68,117,6,1],[76,116,10,2],[110,117,27,1],[61,118,1,1],[94,114,9,5],[110,118,28,1],[0,116,4,4],[11,118,14,2],[31,117,7,3],[45,118,10,2],[60,119,3,1],[68,118,18,2],[94,119,8,1],[109,119,10,1],[121,119,17,1],[30,120,8,1],[44,120,13,1],[58,120,5,1],[72,120,13,1],[109,120,9,1],[125,120,13,1],[142,113,4,8],[10,120,15,2],[29,121,9,1],[43,121,14,1],[58,121,4,1],[69,121,16,1],[129,121,9,1],[10,122,14,1],[44,122,17,1],[70,122,15,1],[108,121,9,2],[9,123,15,1],[44,123,20,1],[67,123,2,1],[71,123,14,1],[108,123,8,1],[130,122,8,2],[44,124,19,1],[94,120,7,5],[109,124,8,1],[130,124,9,1],[45,125,18,1],[66,124,18,2],[47,126,18,1],[66,126,17,1],[109,125,9,2],[8,124,16,4],[29,122,10,6],[48,127,34,1],[93,125,8,3],[109,127,11,1],[131,125,8,3],[10,128,13,1],[31,128,8,1],[49,128,33,1],[109,128,13,1],[131,128,7,1],[10,129,12,1],[110,129,15,1],[130,129,8,1],[10,130,11,1],[31,129,7,2],[53,129,28,2],[93,128,10,3],[111,130,15,1],[130,130,7,1],[10,131,10,1],[32,131,6,1],[55,131,18,1],[78,131,1,1],[94,131,9,1],[112,131,15,1],[12,132,7,1],[33,132,5,1],[57,132,13,1],[113,132,14,1],[130,131,6,2],[14,133,3,1],[34,133,3,1],[61,133,4,1],[94,132,10,2],[115,133,12,1],[131,133,5,1],[0,120,3,15],[91,134,13,1],[117,134,10,1],[132,134,4,1],[143,121,3,14],[89,135,17,1],[120,135,6,1],[134,135,1,1],[88,136,19,1],[142,135,4,2],[0,135,4,3],[87,137,21,1],[0,138,5,1],[26,138,3,1],[48,138,4,1],[85,138,24,1],[141,137,5,2],[0,139,6,1],[26,139,4,1],[47,139,5,1],[84,139,26,1],[140,139,6,1],[0,140,7,1],[22,140,11,1],[42,140,22,1],[69,140,4,1],[80,140,31,1],[139,140,7,1],[0,141,9,1],[16,141,59,1],[77,141,37,1],[135,141,11,1],[0,142,116,1],[130,142,16,1],[0,143,146,3]],"regions":"555555555555555555555555553333333333333333333333333333333333333332222222222222222222222222222211111111111111111111111111111111111111111111111111115555555555555555555555555533333333333333333333333333333333333333322222222222222222222222222222111111111111111111111111111111111111111111111111111155555555555555555555555553333333333333333333333333333333333333333222222222222222222222222222221111111111111111111111111111111111111111111111111111555555555555555555555555533333333333333333333333333333333333333322222222222222222222222222222211111111111111111111111111111111111111111111111111115555555555555555555555555333333333333333333333333333333333333333222222222222222222222222222222111111111111111111111111111111111111111111111111111155555555555555555555555553333333333333333333333333333333333333332222222222222222222222222222221111111111111111111111111111111111111111111111111111555555555555555555555555533333333333333333333333333333333333333322222222222222222222222222222211111111111111111111111111111111111111111111111111115555555555555555555555555533333333333333333333333333333333333333222222222222222222222222222222111111111111111111111111111111111111111111111111111b55555555555555555555555555333333333333333333333333333333333333332222222222222222222222222222221111111111111111111111111111111111111111111111111bbb5555555555555555555555555533333333333333333333333333333333333333222222222222222222222222222222211111111111111111111111111111111111111111111111bbbb555555555555555555555555553333333333333333333333333333333333333322222222222222222222222222222221111111111111111111111111111111111111111111111bbbbb5555555555555555555555555553333333333333333333333333333333333333222222222222222222222222222222211111111111111111111111111111111111111111111bbbbbbb55555555555555555555555555533333333333333333333333333333333333332222222222222222222222222222222111111111111111111111111111111111111111111bbbbbbbbb5555555555555555555555555553333333333333333333333333333333333333222222222222222222222222222222211111111111111111111111111111111111111111bbbbbbbbbb555555555555555555555555555333333333333333333333333333333333337722222222222222222222222222222221111111111111111111111188888888888111111bbbbbbbbbbb55555555555555555555555666633333333333333333333333333333333377772222222222222222222222222222222111111111111111111118888888888888888811bbbbbbbbbbbb55555555555555555555555666633333333333333333333333333333337777772222222222222222222222222222222111111111111111111888888888888888888881bbbbbbbbbbbb5555555555555555555555566663333333333333333333333333777777777777722222222222222222222222222222211111111111111111188888888888888888888bbbbbbbbbbbbb5555555555555555555555566663333333333333333333333337777777777777722222222222222222222222222222211111111111111118888888888888888888888bbbbbbbbbbbbb555555555555555555555566666333333333333333333333377777777777777772222222222222222222222222222221111111111111111888888888888888888888bbbbbbbbbbbbbb555555555555555555555566666333333333333333333333377777777777777722222222222222222222222222222221111111111111118888888888888888888888bbbbbbbbbbbbbb55555555555555555555556666633333333333333333333337777777777777777222222222222222222222222222222111111111111111888888888888888888888bbbbbbbbbbbbbbb5555555555555555555556666663333333333333333333333777777777777777444444444422222222222222222222221111111111111888888888888888888888bbbbbbbbbbbbbbbb555555555555555555555666666333333333333333333333337777777777777744444444442222224422222222222221111111111111188888888888888888888bbbbbbbbbbbbbbbbb55555555555555555555566666633333333333333333333333777777777777777444444444444444444222222222222211111111111118888888888888888888bbbbbbbbbbbbbbbbbb55555555555555555555566666333333333333333333333333777777777777774444444444444444444222444444444411111111111118888888888888888888bbbbbbbbbbbbbbbbbb5555555555555555555566666633333333333333333333333777777777777777444444444444444444444444444444441111111111111888888888888888888bbbbbbbbbbbbbbbbbbb555555555555555555556666663333333333333333333333377777777777777774444444444444444444444444444444111111111111188888888888888888bbbbbbbbbbbbbbbbbbbb5555555555555555555566666633333333333333333333337777777777777777444444444444444444444444444444441111111111111888888888888888888bbbbbbbbbbbbbbbbbbb5555555555555555555666666633333333333333333333337777777777777777744444444444444444444444444444441111111111111888888888888888888bbbbbbbbbbbbbbbbbbb55555555555555555556666666333333333333333333333777777777777777777444444444444444444444444444444411111111111118888888888888888888bbbbbbbbbbbbbbbbbb55555555555555555556666666633333333333333333333777777777777777777444444444444444444444444444444111111111111118888888888888888888bbbbbbbbbbbbbbbbbb55555555555555555556666666663333333333333333337777777777777777777744444444444444444444444444441111111111111118888888888888888888bbbbbbbbbbbbbbbbbb555555555555555555666666666663333333333333333377777777777777777777444444444444444444444444444111111111111111a88888888888888888888bbbbbbbbbbbbbbbbb5555555555555555556666666666666333333333333337777777777777777777774444444444444444444444444441111111111111aaa88888888888888888888bbbbbbbbbbbbbbbbb555555555555555555666666666666666333333333777777777777777777777777444444444444444444444444441111111111aaaaaaaa8888888888888888888bbbbbbbbbbbbbbbbb5555555555555555566666666666666666ssssss777777777777777777777777774444444444444444444444444411111aaaaaaaaaaaaa8888888888888888888bbbbbbbbbbbbbbbbb5555555555555555566666666666666666sssssss77777777777777777777777774444444444444444444444444111aaaaaaaaaaaaaaaa8888888888888888888bbbbbbbbbbbbbbbbb555555555555555556666666666666666ssssssss77777777777777777777777774444444444444444444444444aaaaaaaaaaaaaaaaaaa88888888888888888888bbbbbbbbbbbbbbbb555555555555555556666666666666666sssssssss7777777777777777777777774444444444444444444444444aaaaaaaaaaaaaaaaaaa88888888888888888888bbbbbbbbbbbbbbbb555555555555555566666666666666666sssssssss7777777777777777777777774444444444444444444444444aaaaaaaaaaaaaaaaaaa88888888888888888888bbbbbbbbbbbbbbbb555555555555555566666666666666666sssssssss7777777777777777777777777444444444444444444444444aaaaaaaaaaaaaaaaaaaa8888888888888888888bbbbbbbbbbbbbbbb555555555555555566666666666666666sssssssss7777777777777777777777777444444444444444444444444aaaaaaaaaaaaaaaaaaaaa888888888888888888bbbbbbbbbbbbbbbb555555555555566666666666666666666sssssssss7777777777777777777777799999999994444444444444444aaaaaaaaaaaaaaaaaaaaa888888888888888888bbbbbbbbbbbbbbbb555555555555566666666666666666666sssssssss7777777777777777777777999999999999994444444999999aaaaaaaaaaaaaaaaaaaaaa88888888888888888bbbbbbbbbbbbbbbb55555555555556666666666666666666ssssssssss77777777777777777777999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaa88888888888888bbbbbbbbbbbbbbbbb55555555555556666666666666666666ssssssssss777777777777777777999999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa88bbbbbbbbbbbbbbbbbb55555555555555666666666666666666sssssssssss777777777777777c9999999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbb555555555555556666666666666666666ssssssssss77777cccccccccccc9999999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbb5555555555555tt6666666666666666666sssssssssscccccccccccccccc9999999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbb55555555555ttttt666666666666666666sssssssccccccccccccccccccc99999999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbttt555ttttttttttt666666666666666666ssssccccccccccccccccccccc99999999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbtttttttttttttttttt6666666666666666ccccccccccccccccccccccccccc99999999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbttttttttttttttttttt6666666666666cccccccccccccccccccccccccccccc9999999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbttttttttttttttttttt66666666666cccccccccccccccccccccccccccccccc9999999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbtttttttttttttttttttt66666666cccccccccccccccccccccccccccccccccc9999999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbttttttttttttttttttttt666666ccccccccccccccccccccccccccccccccccc9999999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbttttttttttttdtttttttt66666cccccccccccccccccccccccccccccccccccc9999999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbtttttttdddddddddddddddd66cccccccccccccccccccccccccccccccccccc999999999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbtttddddddddddddddddddddccccccccccccccccccccccccccccccccccccc9999999999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbtddddddddddddddddddddddcccccccccccccccccccccccccccccccccccc99999999999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbdddddddddddddddddddddddcccccccccccccccccccccccccccccccccccc99999999999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbdddddddddddddddddddddddcccccccccccccccccccccccccccccccccccc999999999999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbdddddddddddddddddddddddcccccccccccccccccccccccccccccccccccc9999999999999999999999999999999999999999aaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbdddddddddddddddddddddddcccccccccccccccccccccccccccccccccccc999999999999999999999999999999999999999eeaaaaaaaaaaaaaaaaaaaaaaaaaebbbbbbbbbbbbbbbbbbbbdddddddddddddddddddddddccccccccccccccccccccccccccccccccccc999999999999999999999999999999999999999eeeeeeeaaaaaaaaaaaaaaaaaaaeeeebbbbbbbbbbbbbbbbbbbdddddddddddddddddddddddccccccccccccccccccccccccccccccccccc99999999999999999999999999999999999999eeeeeeeeeeeeeeeeeeaaaaeeeeeeeeebbbbbbbbbbbbbbbbbbbdddddddddddddddddddddddccccccccccccccccccccccccccccccccccc9999999999999999999999999999999999999eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebbbbbbbbbbbbbbbbbbdddddddddddddddddddddddccccccccccccccccccccccccccccccccccc999999999999999999999999999999999999eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebbbbbbbbbbbbbbbbbbddddddddddddddddddddddddcccccccccccccccccccccccccccccccccc999999999999999999999999999999999999eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebbbbbbbbbbbbbbbeedddddddddddddddddddddddddccccccccccccccccccccccccccccccccc999999999999999999999999999999999999eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebbbbbbbbeeeeedddddddddddddddddddddddddccccccccccccccccccccccccccccccccc999999999999999999999999999999999999eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebbbeeeeeeddddddddddddddddddddddddddccccccccccccccccccccccccccccccc9999999999999999999999999999999999999eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeddddddddddddddddddddddddddccccccccccccccccccccccccccccccc9999999999999999999999999999999999999eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeddddddddddddddddddddddddddccccccccccccccccccccccccccccccc9999999999999999999999999999999999999eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeedddddddddddddddddddddddddddcccccccccccccccccccccccccccccc999999999999999999999999999999999999eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeddddddddddddddddddddddddddddcccccccccccccccccccccccccccc9999999999999999999999999999999999999eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeedddddddddddddddddddddddddddddccccccccccccccccccccccccccff99999999999999999999999999999999999eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeedddddddddddddddddddddddddddddccccccccccccccccccccccccffffff99999999999999999999999999999999eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeddddddddddddddddddddddddddddddcccccccccccccccccccccfffffffff999999999999999999999999999999eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeedddddddddddddddddddddddddddddddccccccccccccccccccfffffffffffff999999999999999999999999999eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeddddddddddddddddddddddddddddddddccccccccccccccfffffffffffffffff9999999999999999999999999eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeedddddddddddddddddddddddddddddddddcccccccccfffffffffffffffffffffff999999999999999999999eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeegggeeeeejjjdddddddddddddddddddddddddddddddcffffffffffffffffffffffffffffffff999999999999999999eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeggggggeeejjjjjjjjddddddddddddddddddddddddddfffffffffffffffffffffffffffffffffff999999999999999eeeeeeeeeeeeeeeeeeeeeeeeeeeiiiiieeeeeeeeeeeeeeeeeeegggggggggggjjjjjjjjjjddddddddddddddddddddddddffffffffffffffffffffffffffffffffffffffff999999999eeeeeeeeeeeeeeeeeeeeeeeeeeiiiiiiiiiiiiiiiiieeeeeeggggggggggggggjjjjjjjjjjjdddddddddddddddddddddddffffffffffffffffffffffffffffffffffffffffff999999eeeeeeeeeeeeeeeeeeeeeeeeeeiiiiiiiiiiiiiiiiiiieeeegggggggggggggggjjjjjjjjjjjdddddddddddddddddddddddfffffffffffffffffffffffffffffffffffffffffff99999eeeeeeeeeeeeeeeeeeeeeeeeiiiiiiiiiiiiiiiiiiiiiiieggggggggggggggggjjjjjjjjjjjjddddddddddddddddddddddffffffffffffffffffffffffffffffffffffffffffffffhhhhheeeeeeeeeeeeeeeeeeeeeiiiiiiiiiiiiiiiiiiiiiiigggggggggggggggggjjjjjjjjjjjjjdddddddddddddddddddddffffffffffffffffffffffffffffffffffffffffffffffhhhhhheeeeeeeeeeeeeeeeeeeeiiiiiiiiiiiiiiiiiiiiiiigggggggggggggggggjjjjjjjjjjjjjdddddddddddddkkkkkkkkffffffffffffffffffffffffffffffffffffffffffffffhhhhhheeeeeeeeeeeeeeeeeeeiiiiiiiiiiiiiiiiiiiiiiiggggggggggggggggggjjjjjjjjjjjjjjddddddkkkkkkkkkkkkkkffffffffffffffffffffffffffffffffffffffffffffffhhhhhhheeeeeeeeeeeeeeeeeiiiiiiiiiiiiiiiiiiiiiiigggggggggggggggggggjjjjjjjjjjjjjjkkkkkkkkkkkkkkkkkkkkffffffffffffffffffffffffffffffffffffffffffffffhhhhhhhheeeeeeeeeeeeeeeiiiiiiiiiiiiiiiiiiiiiiiigggggggggggggggggggjjjjjjjjjjjjjjkkkkkkkkkkkkkkkkkkkkfffffffffffffffffffffffffffffffffffffffffffffhhhhhhhhhhhhheeeeeeeeeeeiiiiiiiiiiiiiiiiiiiiiiiggggggggggggggggggggjjjjjjjjjjjjjjkkkkkkkkkkkkkkkkkkkkfffffffffffffffffffffffffffffffffffffffffffffhhhhhhhhhhhhhhhhhhhheeeiiiiiiiiiiiiiiiiiiiiiiiiggggggggggggggggggggjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkkkkkffffffffffffffffffffffffffffffffffffffffffffffhhhhhhhhhhhhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiigggggggggggggggggggggjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkkkkffffffffffffffffffffffffffffffffffffffffffffffhhhhhhhhhhhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiigggggggggggggggggggggjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkkkkkfffffffffffffffffffffffffffffffffffffffffffffhhhhhhhhhhhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiigggggggggggggggggggggjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkkkkfffffffffffffffffffffffffffffffffffffffffffffhhhhhhhhhhhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiigggggggggggggggggggggjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkkkkfffffffffffffffffffffffffffffffffffffffffffffhhhhhhhhhhhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiiiggggggggggggggggggggjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkkkffffffffffffffffffmmmmmmmmmmmfffffffffffffffhhhhhhhhhhhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiggggggggggggggggggggjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkkklfffffffffffffffmmmmmmmmmmmmmmmmmmmffffmmfffhhhhhhhhhhhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiggggggggggggggggggggjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkklllllffffffffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmhhhhhhhhhhhhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiigggggggggggggggggggjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkklllllllllllffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmhhhhhhhhhhhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiigggggggggggggggggggjjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkklllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmhhhhhhhhhhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiigggggggggggggggggggjjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkklllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmhhhhhhhhhhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiinggggggggggggggggggjjjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkklllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmhhhhhhhhhhhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiiiinnnnnnnnnggggggggggjjjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkklllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmhhhhhhhhhhhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiiinnnnnnnnnnnnggggggggjjjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkklllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmhhhhhhhhhhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiiiiiiinnnnnnnnnnnnnnnnngggjjjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkklllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmhhhhhhhhhhhhhhhhhhooiiiiiiiiiiiiiiiiiiiiiiinnnnnnnnnnnnnnnnnnnnnjjjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkklllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmhhhhhhhhhhhhhhhhhhooooiiiiiiiiiiiiiiiiiiiiinnnnnnnnnnnnnnnnnnnnnjjjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkklllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmhhhhhhhhhhhhhhhhhooooooiiiiiiiiiiiiiiiiiiiinnnnnnnnnnnnnnnnnnnnnjjjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmhhhhhhhhhhhhhhhhooooooooiiiiiiiiiiiiiiiiiinnnnnnnnnnnnnnnnnnnnnnjjjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmhhhhhhhhhhhhhhhhoooooooooiiiiiiiiiiiiiiiinnnnnnnnnnnnnnnnnnnnnnnjjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmhhhhhhhhhhhhhhhhhoooooooooooiiiiiiiiiiiiiinnnnnnnnnnnnnnnnnnnnnnnjjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmhhhhhhhhhhhhhhhhhoooooooooooooiiiiiiuuuuinnnnnnnnnnnnnnnnnnnnnnnnjjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmhhhhhhhhhhhhhhhhoooooooooooooooiiiuuuuuuunnnnnnnnnnnnnnnnnnnnnnnjjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmhhhhhhhhhhhhhhhhooooooooooooooooouuuuuuuuuunnnnnnnnnnnnnnnnnnnnnjjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmqqhhhhhhhhhhhhhhhoooooooooooooooouuuuuuuuuuuuuuuuuunnnnnnnnnnnnnnjjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmqqqqhhhhhhhhhhhhhoooooooooooooooouuuuuuuuuuuuuuuuuuunnnnnnnnnnnnnjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkkllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmqqqqqqqqqqqhhhhhhoooooooooooooooouuuuuuuuuuuuuuuuuuuunnnnnnnnnnnnnjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkllllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmqqqqqqqqqqqqqqqqqqooooooooooooooouuuuuuuuuuuuuuuuuuuuunnnnnnnnnnnnjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkklllllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmqqqqqqqqqqqqqqqqqqqooooooooooooooouuuuuuuuuuuuuuuuuuuuunnnnnnnnnnnnjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkkkllllllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmqqqqqqqqqqqqqqqqqqqooooooooooooooouuuuuuuuuuuuuuuuuuuuunnnnnnnnnnnnjjjjjjjjjjjjjjjjjppkkkkkkkkkkkkkkkkllllllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmqqqqqqqqqqqqqqqqqqqooooooooooooooouuuuuuuuuuuuuuuuuuuuuunnnnnnnnnnnjjjjjjjjjjjjjjjjppppkkkkkkkkkkkkkkklllllllllllllllllllmmmmmmmmmmmmmmmmmmmmmmmmqqqqqqqqqqqqqqqqqqqqooooooooooooooouuuuuuuuuuuuuuuuuuuuuunnnnnnnnnnnjjjjjjjjjjjjjjjjppppppkkkkkkkkkkkklllllllllllllllllllqqqqmmmmmmmmmmmmmmmmmmmmqqqqqqqqqqqqqqqqqqqqoooooooooooooooouuuuuuuuuuuuuuuuuuuuuunnnnnnnnnnnjjjjjjjjjjjjjjjpppppppppkkkkkkkkpplllllllllllllllllllqqqqqqmmmmmmmmmmmmmmmqqqqqqqqqqqqqqqqqqqqqqqooooooooooooooooouuuuuuuuuuuuuuuuuuuuunnnnnnnnnnnjjjjjjjjjjjjjjpppppppppppppppppppplllllllllllllllllllqqqqqqqmmmmmmmmqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoooooooooooooooooouuuuuuuuuuuuuuuuuuunnnnnnnnnnnnjjjjjjjjppppppppppppppppppppppppppllllllllllllllllllqqqqqqqqqqqmmmqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoooooooooooooooooouuuuuuuuuuuuuuuuuunnnnnnnnnnnnjjjjjpppppppppppppppppppppppppppppplllllllllllllllllqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoooooooooooooooooooouuuuuuuuuuuuuuuunnnnnnnnnnnnppppppppppppppppppppppppppppppppppplllllllllllllllllqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoooooooooooooooooooooouuuuuuuuuuuuurnnnnnnnnnnnnppppppppppppppppppppppppppppppppppppllllllllllllllllqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoooooooooooooooooooooooouuuuurrrrrrrrrrrrrnnnnnnppppppppppppppppppppppppppppppppppppllllllllllllllllqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqooooooooooooooooooooooooruuurrrrrrrrrrrrrrrnnnnnppppppppppppppppppppppppppppppppppppplllllllllllllllqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqooooooooooooooooooooooorrrrrrrrrrrrrrrrrrrrrrnnnppppppppppppppppppppppppppppppppppppplllllllllllllllqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqooooooooooooooooooooooorrrrrrrrrrrrrrrrrrrrrrnnnppppppppppppppppppppppppppppppppppppplllllllllllllllqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqooooooooooooooooooooooorrrrrrrrrrrrrrrrrrrrrrrnnpppppppppppppppppppppppppppppppppppppllllllllllllllqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqooooooooooooooooooooooorrrrrrrrrrrrrrrrrrrrrrrrnpppppppppppppppppppppppppppppppppppppllllllllllllllqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqooooooooooooooooooooooorrrrrrrrrrrrrrrrrrrrrrrrrpppppppppppppppppppppppppppppppppppppllllllllllllllqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqooooooooooooooooooooooorrrrrrrrrrrrrrrrrrrrrrrrrpppppppppppppppppppppppppppppppppppppllllllllllllllqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqooooooooooooooooooooooorrrrrrrrrrrrrrrrrrrrrrrrrppppppppppppppppppppppppppppppppppppplllllllllllllqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqooooooooooooooooooooooorrrrrrrrrrrrrrrrrrrrrrrrrppppppppppppppppppppppppppppppppppppplllllllllllllqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqooooooooooooooooooooooorrrrrrrrrrrrrrrrrrrrrrrrrppppppppppppppppppppppppppppppppppppplllllllllllllqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoooooooooooooooooooooorrrrrrrrrrrrrrrrrrrrrrrrrrppppppppppppppppppppppppppppppppppppplllllllllllllqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoooooooooooooooooooooorrrrrrrrrrrrrrrrrrrrrrrrrrppppppppppppppppppppppppppppppppppppplllllllllllllqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqooooooooooooooooooooorrrrrrrrrrrrrrrrrrrrrrrrrrr","regionInfo":{"1":{"level":5,"trans":false,"x":113,"y":12,"minx":91,"maxx":145,"miny":0,"maxy":37,"cells":1027},"2":{"level":6,"trans":false,"x":79,"y":11,"minx":64,"maxx":95,"miny":0,"maxy":25,"cells":723},"3":{"level":11,"trans":false,"x":41,"y":14,"minx":25,"maxx":64,"miny":0,"maxy":35,"cells":1032},"4":{"level":7,"trans":false,"x":78,"y":32,"minx":64,"maxx":95,"miny":22,"maxy":44,"cells":561},"5":{"level":8,"trans":false,"x":10,"y":21,"minx":0,"maxx":26,"miny":0,"maxy":51,"cells":1044},"6":{"level":9,"trans":false,"x":23,"y":40,"minx":13,"maxx":34,"miny":15,"maxy":58,"cells":490},"7":{"level":10,"trans":false,"x":54,"y":33,"minx":40,"maxx":66,"miny":14,"maxy":48,"cells":606},"8":{"level":6,"trans":false,"x":119,"y":29,"minx":109,"maxx":132,"miny":14,"maxy":46,"cells":606},"9":{"level":2,"trans":false,"x":76,"y":63,"minx":56,"maxx":98,"miny":43,"maxy":87,"cells":1402},"10":{"level":6,"trans":false,"x":109,"y":51,"minx":91,"maxx":128,"miny":33,"maxy":66,"cells":832},"11":{"level":14,"trans":false,"x":137,"y":41,"minx":126,"maxx":145,"miny":7,"maxy":71,"cells":999},"12":{"level":1,"trans":false,"x":42,"y":64,"minx":23,"maxx":61,"miny":47,"maxy":83,"cells":1020},"13":{"level":7,"trans":false,"x":14,"y":74,"minx":0,"maxx":33,"miny":57,"maxy":91,"cells":823},"14":{"level":3,"trans":false,"x":112,"y":77,"minx":82,"maxx":145,"miny":64,"maxy":94,"cells":1131},"15":{"level":3,"trans":false,"x":55,"y":91,"minx":34,"maxx":79,"miny":77,"maxy":103,"cells":878},"16":{"level":4,"trans":false,"x":136,"y":95,"minx":125,"maxx":145,"miny":82,"maxy":108,"cells":435},"17":{"level":9,"trans":false,"x":89,"y":104,"minx":78,"maxx":101,"miny":88,"maxy":120,"cells":543},"18":{"level":4,"trans":false,"x":114,"y":99,"minx":100,"maxx":128,"miny":84,"maxy":116,"cells":705},"19":{"level":6,"trans":false,"x":8,"y":107,"minx":0,"maxx":20,"miny":83,"maxy":130,"cells":784},"20":{"level":16,"trans":false,"x":26,"y":107,"minx":14,"maxx":34,"miny":90,"maxy":127,"cells":578},"21":{"level":4,"trans":false,"x":42,"y":123,"minx":34,"maxx":53,"miny":101,"maxy":145,"cells":658},"22":{"level":4,"trans":false,"x":64,"y":113,"minx":49,"maxx":81,"miny":100,"maxy":129,"cells":817},"23":{"level":7,"trans":false,"x":136,"y":117,"minx":122,"maxx":145,"miny":105,"maxy":137,"cells":426},"24":{"level":5,"trans":false,"x":107,"y":130,"minx":97,"maxx":121,"miny":109,"maxy":145,"cells":639},"25":{"level":5,"trans":false,"x":18,"y":136,"minx":0,"maxx":36,"miny":124,"maxy":145,"cells":650},"26":{"level":5,"trans":false,"x":76,"y":134,"minx":50,"maxx":97,"miny":118,"maxy":145,"cells":994},"27":{"level":6,"trans":false,"x":132,"y":139,"minx":119,"maxx":145,"miny":131,"maxy":145,"cells":325},"28":{"level":0,"trans":true,"x":37,"y":43,"minx":32,"maxx":43,"miny":36,"maxy":51,"cells":137},"29":{"level":0,"trans":true,"x":8,"y":54,"minx":0,"maxx":20,"miny":49,"maxy":60,"cells":149},"30":{"level":0,"trans":true,"x":123,"y":123,"minx":113,"maxx":134,"miny":115,"maxy":133,"cells":302}},"worldCell":96};
+
+function mapModeRegionAt(x, y) {
+  if (!S.map || !S.map.mapMode) return 0;
+  const D = MAP_MODE_DATA;
+  const cx = Math.floor(x / D.worldCell), cy = Math.floor(y / D.worldCell);
+  if (cx < 0 || cy < 0 || cx >= D.grid || cy >= D.grid) return 0;
+  const chars = '0123456789abcdefghijklmnopqrstuvwxyz';
+  const ch = D.regions[cy * D.grid + cx];
+  const id = chars.indexOf(ch);
+  return id > 0 ? id : 0;
+}
+function mapModeInfo(id) {
+  return (MAP_MODE_DATA.regionInfo && MAP_MODE_DATA.regionInfo[id]) || null;
+}
+function mapModeLevelOrder() {
+  const set = {};
+  for (const k in MAP_MODE_DATA.regionInfo) {
+    const v = MAP_MODE_DATA.regionInfo[k].level;
+    if (v > 0) set[v] = true;
+  }
+  return Object.keys(set).map(Number).sort(function (a, b) { return a - b; });
+}
+function buildMapModeMap() {
+  const D = MAP_MODE_DATA;
+  const cs = D.worldCell;
+  const w = D.grid * cs, h = D.grid * cs;
+  const walls = [];
+  const wallCell = new Uint8Array(D.grid * D.grid);
+  for (const r of D.rects) {
+    walls.push({ x: r[0] * cs, y: r[1] * cs, w: r[2] * cs, h: r[3] * cs });
+    for (let y = r[1]; y < r[1] + r[3]; y++) {
+      for (let x = r[0]; x < r[0] + r[2]; x++) {
+        if (x >= 0 && y >= 0 && x < D.grid && y < D.grid) wallCell[y * D.grid + x] = 1;
+      }
+    }
+  }
+  walls.push({ x: -200, y: -200, w: w + 400, h: 200 });
+  walls.push({ x: -200, y: h, w: w + 400, h: 200 });
+  walls.push({ x: -200, y: 0, w: 200, h: h });
+  walls.push({ x: w, y: 0, w: 200, h: h });
+  const map = { w: w, h: h, walls: walls, name: '地图模式', mapMode: true, spawn: { x: w / 2, y: h / 2 }, regionCells: {}, wallCell: wallCell };
+  const chars = '0123456789abcdefghijklmnopqrstuvwxyz';
+  for (let y = 0; y < D.grid; y++) {
+    for (let x = 0; x < D.grid; x++) {
+      if (wallCell[y * D.grid + x]) continue;
+      const id = chars.indexOf(D.regions[y * D.grid + x]);
+      if (!id) continue;
+      if (!map.regionCells[id]) map.regionCells[id] = [];
+      map.regionCells[id].push({ x: (x + 0.5) * cs, y: (y + 0.5) * cs });
+    }
+  }
+  map.baseWalls = walls.slice();
+  map.gates = [];
+  const gateMap = {};
+  const addGate = (key, a, b, rect) => {
+    if (!gateMap[key]) {
+      gateMap[key] = { key: key, a: a, b: b, rects: [] };
+      map.gates.push(gateMap[key]);
+    }
+    gateMap[key].rects.push(rect);
+    walls.push(rect);
+  };
+  for (let y = 0; y < D.grid; y++) {
+    for (let x = 0; x < D.grid; x++) {
+      if (wallCell[y * D.grid + x]) continue;
+      const a = chars.indexOf(D.regions[y * D.grid + x]);
+      if (!a) continue;
+      if (x + 1 < D.grid && !wallCell[y * D.grid + x + 1]) {
+        const b = chars.indexOf(D.regions[y * D.grid + x + 1]);
+        if (b && b !== a) {
+          const key = Math.min(a, b) + '-' + Math.max(a, b);
+          addGate(key, a, b, { x: (x + 1) * cs - 10, y: y * cs, w: 20, h: cs });
+        }
+      }
+      if (y + 1 < D.grid && !wallCell[(y + 1) * D.grid + x]) {
+        const b = chars.indexOf(D.regions[(y + 1) * D.grid + x]);
+        if (b && b !== a) {
+          const key = Math.min(a, b) + '-' + Math.max(a, b);
+          addGate(key, a, b, { x: x * cs, y: (y + 1) * cs - 10, w: cs, h: 20 });
+        }
+      }
+    }
+  }
+  map.regionEdges = [];
+  const edgeSeen = {};
+  const ridAt = (x, y) => {
+    if (x < 0 || y < 0 || x >= D.grid || y >= D.grid) return 0;
+    if (wallCell[y * D.grid + x]) return 0;
+    return chars.indexOf(D.regions[y * D.grid + x]);
+  };
+  const pushEdge = (x1, y1, x2, y2) => {
+    const key = x1 + ',' + y1 + ',' + x2 + ',' + y2;
+    if (edgeSeen[key]) return;
+    edgeSeen[key] = 1;
+    map.regionEdges.push({ x1: x1 * cs, y1: y1 * cs, x2: x2 * cs, y2: y2 * cs });
+  };
+  for (let y = 0; y < D.grid; y++) {
+    for (let x = 0; x < D.grid; x++) {
+      const id = ridAt(x, y);
+      if (!id) continue;
+      if (ridAt(x - 1, y) !== id) pushEdge(x, y, x, y + 1);
+      if (ridAt(x + 1, y) !== id) pushEdge(x + 1, y, x + 1, y + 1);
+      if (ridAt(x, y - 1) !== id) pushEdge(x, y, x + 1, y);
+      if (ridAt(x, y + 1) !== id) pushEdge(x, y + 1, x + 1, y + 1);
+    }
+  }
+  buildMapModeMinimap(map);
+  return map;
+}
+function buildMapModeMinimap(map) {
+  const D = MAP_MODE_DATA;
+  const c = document.createElement('canvas');
+  c.width = 320; c.height = 320;
+  const g = c.getContext('2d');
+  g.fillStyle = '#6f7478'; g.fillRect(0, 0, 320, 320);
+  const sc = 320 / map.w;
+  const step = D.worldCell * sc;
+  g.fillStyle = 'rgba(214,228,220,.92)';
+  for (let y = 0; y < D.grid; y++) {
+    for (let x = 0; x < D.grid; x++) {
+      if (map.wallCell && map.wallCell[y * D.grid + x]) continue;
+      const ch = D.regions[y * D.grid + x];
+      if (ch === '0') continue;
+      g.fillRect(x * step, y * step, Math.ceil(step), Math.ceil(step));
+    }
+  }
+  if (map.regionEdges) {
+    g.strokeStyle = 'rgba(95,184,255,.34)';
+    g.lineWidth = 0.7;
+    g.beginPath();
+    for (const e of map.regionEdges) {
+      g.moveTo(e.x1 * sc, e.y1 * sc);
+      g.lineTo(e.x2 * sc, e.y2 * sc);
+    }
+    g.stroke();
+  }
+  g.strokeStyle = 'rgba(126,249,208,.65)';
+  g.lineWidth = 1.5;
+  g.strokeRect(0.75, 0.75, 318.5, 318.5);
+  map.mm = c;
+}
+function drawMapModeMinimap() {
+  const map = S.map, p = S.player;
+  const bw = MINIMAP_W, bh = MINIMAP_H;
+  minimapModeEl.textContent = 'MAP';
+  minimapModeEl.classList.add('global');
+  minimapWrap.classList.remove('local');
+  if (!map || !map.mm || !p) return;
+  const fit = Math.min(bw / map.w, bh / map.h);
+  const dw = map.w * fit, dh = map.h * fit;
+  const ox = (bw - dw) / 2, oy = (bh - dh) / 2;
+  miniCtx.drawImage(map.mm, 0, 0, map.mm.width, map.mm.height, ox, oy, dw, dh);
+  if (S.map.gates) {
+    for (const gate of S.map.gates) {
+      if (mapGateOpen(gate)) continue;
+      miniCtx.fillStyle = 'rgba(255,160,60,.92)';
+      for (const r of gate.rects) {
+        miniCtx.fillRect(ox + r.x * fit, oy + r.y * fit, Math.max(1, r.w * fit), Math.max(1, r.h * fit));
+      }
+    }
+  }
+  const px = ox + p.x * fit, py = oy + p.y * fit;
+  miniCtx.fillStyle = '#39ff88';
+  miniCtx.shadowColor = '#39ff88';
+  miniCtx.shadowBlur = 9;
+  miniCtx.beginPath(); miniCtx.arc(px, py, 4.2, 0, 7); miniCtx.fill();
+  miniCtx.shadowBlur = 0;
+  miniCtx.strokeStyle = 'rgba(0,0,0,.9)';
+  miniCtx.lineWidth = 1.2;
+  miniCtx.beginPath(); miniCtx.arc(px, py, 4.2, 0, 7); miniCtx.stroke();
+}
+
+function mapModeRegionCenter(id) {
+  const info = mapModeInfo(id);
+  if (!info) return { x: 0, y: 0 };
+  return { x: (info.x + 0.5) * MAP_MODE_DATA.worldCell, y: (info.y + 0.5) * MAP_MODE_DATA.worldCell };
+}
+function mapGateOpen(g) {
+  const st = S.mapState;
+  if (!st) return false;
+  const la = (mapModeInfo(g.a) || {}).level || 0;
+  const lb = (mapModeInfo(g.b) || {}).level || 0;
+  if (la > 0 && la > st.unlockedMax) return false;
+  if (lb > 0 && lb > st.unlockedMax) return false;
+  return true;
+}
+function refreshMapGates() {
+  if (!S.map || !S.map.gates || !S.map.baseWalls) return;
+  const walls = S.map.baseWalls.slice();
+  for (const g of S.map.gates) {
+    if (mapGateOpen(g)) continue;
+    for (const r of g.rects) walls.push(r);
+  }
+  S.map.walls = walls;
+}
+
+function mapModeRandomPoint(id, avoidPlayer) {
+  const arr = S.map && S.map.regionCells && S.map.regionCells[id];
+  if (!arr || !arr.length) return null;
+  const p = S.player;
+  let best = null;
+  for (let i = 0; i < 80; i++) {
+    const q = arr[Math.floor(Math.random() * arr.length)];
+    if (avoidPlayer && p && Math.hypot(q.x - p.x, q.y - p.y) < 110) { best = q; continue; }
+    if (S.safeZone && Math.hypot(q.x - S.safeZone.x, q.y - S.safeZone.y) < S.safeZone.r + 140) continue;
+    if (!hitsWall(q.x, q.y, 28)) return q;
+  }
+  return best || arr[0];
+}
+function buildMapWaveTypes(n) {
+  const baseTotal = n <= PRESET_WAVES ? Math.round(14 + n * 6 + Math.max(0, n - 3) * 10) : 84 + (n - 6) * 20;
+  const total = Math.min(150, baseTotal);
+  const shooters = Math.round(total * 0.20);
+  const splitters = Math.round(total * 0.15);
+  const fortresses = n >= 5 ? Math.min(4, 1 + Math.floor((n - 5) / 3)) : 0;
+  const regens = n >= 5 ? 1 + Math.min(3, Math.floor((n - 5) / 4)) : 0;
+  const turretMobs = n > 10 ? Math.min(20, n) : 0;
+  const hunters = n >= 2 ? Math.max(0, total - Math.round(total * 0.45) - shooters - splitters - fortresses) : 0;
+  const trackers = Math.max(0, total - shooters - splitters - hunters - fortresses);
+  const blindChance = n >= 4 ? Math.min(0.7, 0.35 + (n - 4) * 0.06) : 0;
+  const types = [];
+  for (let i = 0; i < trackers; i++) types.push('tracker');
+  for (let i = 0; i < shooters; i++) types.push(Math.random() < blindChance ? 'blinder' : 'shooter');
+  for (let i = 0; i < splitters; i++) types.push('splitter');
+  for (let i = 0; i < hunters; i++) types.push('hunter');
+  for (let i = 0; i < fortresses; i++) types.push('fortress');
+  for (let i = 0; i < regens; i++) types.push('regen');
+  for (let i = 0; i < turretMobs; i++) types.push('turretMob');
+  for (let i = types.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = types[i]; types[i] = types[j]; types[j] = t;
+  }
+  return types;
+}
+function initMapMode() {
+  S.mapMode = true;
+  const map = buildMapModeMap();
+  S.map = map;
+  const startInfo = mapModeInfo(12);
+  let spawn = mapModeRegionCenter(12);
+  const cells = map.regionCells[12] || [];
+  if (cells.length) {
+    let best = cells[0], bd = Infinity;
+    for (const q of cells) {
+      const d = Math.hypot(q.x - spawn.x, q.y - spawn.y);
+      if (d < bd && !hitsWall(q.x, q.y, 24)) { bd = d; best = q; }
+    }
+    spawn = best;
+  }
+  S.player.x = spawn.x; S.player.y = spawn.y;
+  S.prevX = spawn.x; S.prevY = spawn.y;
+  S.safeZone = { x: spawn.x, y: spawn.y, r: 120 };
+  S.wave = 1; S.waveTimer = 0; S.spawnCell = 0;
+  S.viewRange = 100;
+  S.mini.global = true;
+  const mmHint = document.getElementById('minimapHint');
+  if (mmHint) mmHint.textContent = '全图 · 绿点为你';
+  updateMinimapLabel();
+  S.mapState = {
+    unlockedMax: 1,
+    maxCleared: 0,
+    cleared: {},
+    activeRegion: null,
+    activeLevel: 0,
+    total: 0,
+    blockAt: 0,
+    lastX: spawn.x, lastY: spawn.y,
+    done: false
+  };
+  S.craftStations = [];
+  for (const key in MAP_MODE_DATA.regionInfo) {
+    const info = MAP_MODE_DATA.regionInfo[key];
+    if (!info.trans) continue;
+    const c = mapModeRegionCenter(Number(key));
+    S.craftStations.push({ x: c.x, y: c.y, r: 30, vx: 0, vy: 0, phase: Math.random() * Math.PI * 2, fixed: true });
+  }
+  S.craftStation = S.craftStations[0] || null;
+  refreshMapGates();
+  S.cardMode = false; S.cards = []; S.deleteArmed = 0;
+  S.banner = { text: '地图模式 · 关卡 1', life: 2.2 };
+  updateMapModeHud();
+  startMapLevel(12);
+}
+function startMapLevel(rid) {
+  const info = mapModeInfo(rid);
+  if (!info || !info.level || !S.mapState) return;
+  const level = info.level;
+  S.wave = level;
+  S.mapState.activeRegion = rid;
+  S.mapState.activeLevel = level;
+  S.mapState.total = 0;
+  if (level >= 6 && !S.cardMode) {
+    S.cardMode = true;
+    S.cards = makeCardSlots();
+    S.skillHudHidden = false;
+    S.skillHudAlpha = 1;
+    if (MOBILE) {
+      const ms = document.getElementById('mobileSkills');
+      if (ms) ms.style.display = 'none';
+    }
+    showSkillToast('关卡 ' + level + ' · 残响卡槽启用');
+  }
+  const types = buildMapWaveTypes(level);
+  for (const type of types) {
+    const pt = mapModeRandomPoint(rid, true) || mapModeRegionCenter(rid);
+    spawnEnemy(type, Math.random() * 650, false, pt);
+    const en = S.enemies[S.enemies.length - 1];
+    if (en) {
+      en.mapRegion = rid; en.mapLevel = level; en.dormant = false;
+      S.mapState.total++;
+    }
+  }
+  if (level % BOSS_INTERVAL === 0) {
+    spawnBoss();
+    const boss = S.enemies[S.enemies.length - 1];
+    if (boss) {
+      const pt = mapModeRandomPoint(rid, false) || mapModeRegionCenter(rid);
+      boss.x = pt.x; boss.y = pt.y;
+      boss.mapRegion = rid; boss.mapLevel = level; boss.dormant = false;
+      S.mapState.total++;
+    }
+  }
+  S.banner = { text: '地图关卡 ' + level + ' · 清除全部怪物', life: 1.8 };
+  updateMapModeHud();
+}
+function clearMapLevel() {
+  const st = S.mapState;
+  if (!st || !st.activeRegion) return;
+  const rid = st.activeRegion;
+  const level = st.activeLevel;
+  st.cleared[rid] = true;
+  st.activeRegion = null;
+  st.activeLevel = 0;
+  st.total = 0;
+  st.maxCleared = Math.max(st.maxCleared, level);
+  const order = mapModeLevelOrder();
+  let next = null;
+  for (const lv of order) { if (lv > st.maxCleared) { next = lv; break; } }
+  if (next === null) {
+    st.unlockedMax = st.maxCleared;
+    st.done = true;
+    S.banner = { text: '地图模式完成 · 全部关卡已清空', life: 3.5 };
+    S.score += 500;
+  } else {
+    st.unlockedMax = next;
+    refreshMapGates();
+  S.banner = { text: '关卡 ' + level + ' 完成 · 解锁关卡 ' + next, life: 2.6 };
+    S.score += 50 + level * 15;
+  }
+  updateMapModeHud();
+}
+function updateMapMode(dt) {
+  if (!S.mapMode || !S.running || S.over || S.paused) return;
+  const st = S.mapState;
+  if (!st) return;
+  const p = S.player;
+  const rid = mapModeRegionAt(p.x, p.y);
+  const info = mapModeInfo(rid);
+  let blockedNow = false;
+  if (rid && info) {
+    const blockedByActive = st.activeRegion && rid !== st.activeRegion && info.level > 0 && !st.cleared[rid];
+    const blockedByLevel = info.level > 0 && info.level > st.unlockedMax;
+    if (blockedByActive || blockedByLevel) {
+      blockedNow = true;
+      p.x = st.lastX; p.y = st.lastY;
+      S.pvx = 0; S.pvy = 0;
+      if (!st.blockAt || S.gameTime - st.blockAt > 1.2) {
+        st.blockAt = S.gameTime;
+        showSkillToast(blockedByActive ? '先清除当前关卡' : '关卡 ' + info.level + ' 尚未解锁');
+      }
+    }
+  }
+  if (!blockedNow) { st.lastX = p.x; st.lastY = p.y; }
+  const nowRid = mapModeRegionAt(p.x, p.y);
+  const nowInfo = mapModeInfo(nowRid);
+  if (!st.activeRegion && nowInfo && nowInfo.level > 0 && !st.cleared[nowRid] && nowInfo.level <= st.unlockedMax) {
+    startMapLevel(nowRid);
+  }
+  if (st.activeRegion) {
+    let alive = 0;
+    for (const en of S.enemies) {
+      if (en.mapRegion === st.activeRegion && en.hp > 0) alive++;
+    }
+    if (alive === 0 && st.total > 0) clearMapLevel();
+  }
+  updateMapModeHud();
+}
+function updateMapModeHud() {
+  const el = document.getElementById('mapModeHud');
+  if (!el) return;
+  if (!S.mapMode) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  const st = S.mapState;
+  if (!st) { el.innerHTML = ''; return; }
+  const level = st.activeLevel || st.maxCleared || 1;
+  const html = '<b>地图模式 · 关卡 ' + level + '</b><span>' + (st.activeRegion ? '清除本关全部怪物后解锁下一关' : '前往已解锁的关卡') + '</span>';
+  if (el.innerHTML !== html) el.innerHTML = html;
+}
+function drawMapModeDecor() {
+  if (!S.mapMode || !S.map) return;
+  const z = S.cam.zoom || 1;
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const key in MAP_MODE_DATA.regionInfo) {
+    const id = Number(key), info = MAP_MODE_DATA.regionInfo[key];
+    if (!info.level) continue;
+    const c = mapModeRegionCenter(id);
+    const unlocked = info.level <= (S.mapState ? S.mapState.unlockedMax : 1);
+    ctx.font = '900 26px -apple-system, "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = unlocked ? 'rgba(150,215,255,.34)' : 'rgba(110,135,160,.18)';
+    ctx.fillText(String(info.level), c.x, c.y);
+  }
+  for (const st of (S.craftStations || [])) {
+    ctx.fillStyle = 'rgba(170,70,255,.12)';
+    ctx.strokeStyle = 'rgba(190,100,255,.55)';
+    ctx.lineWidth = 2 / z;
+    ctx.setLineDash([8 / z, 6 / z]);
+    ctx.beginPath(); ctx.arc(st.x, st.y, 120, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+}
 function buildWaveMap(wave) {
   if (!MAP_FILE || !MAP_FILE.layouts || !MAP_FILE.layouts.length) return null;
   if (wave > PRESET_WAVES) return buildProceduralMap(wave);
@@ -3529,35 +3960,43 @@ function spawnCraftStation() {
 }
 
 function updateCraftStation(dt) {
-  const st = S.craftStation;
-  if (!st || !S.map) { S.craftNear = false; return; }
-  st.phase += dt;
-  st.x += st.vx * dt;
-  st.y += st.vy * dt;
-  const m = S.map;
-  if (st.x < st.r) { st.x = st.r; st.vx = Math.abs(st.vx); }
-  if (st.x > m.w - st.r) { st.x = m.w - st.r; st.vx = -Math.abs(st.vx); }
-  if (st.y < st.r) { st.y = st.r; st.vy = Math.abs(st.vy); }
-  if (st.y > m.h - st.r) { st.y = m.h - st.r; st.vy = -Math.abs(st.vy); }
-  if (pointInWalls(st.x, st.y, st.r)) {
-    st.vx *= -1; st.vy *= -1;
-    st.x = Math.max(st.r, Math.min(m.w - st.r, st.x + st.vx * dt * 3));
-    st.y = Math.max(st.r, Math.min(m.h - st.r, st.y + st.vy * dt * 3));
-  }
+  if (!S.map) { S.craftNear = false; return; }
+  let stations = (S.craftStations && S.craftStations.length) ? S.craftStations : (S.craftStation ? [S.craftStation] : []);
+  if (!stations.length) { S.craftNear = false; return; }
   const p = S.player;
-  if (p) {
-    const dx = p.x - st.x, dy = p.y - st.y;
-    const d = Math.hypot(dx, dy) || 1;
-    const minD = st.r + p.r + 3;
-    if (d < minD) {
-      p.x = st.x + dx / d * minD;
-      p.y = st.y + dy / d * minD;
-      if (S.map) { resolveCircleWalls(p); resolveCircleBlocks(p, true); }
+  let nearest = null, nearestD = Infinity;
+  const m = S.map;
+  for (const st of stations) {
+    st.phase += dt;
+    if (!st.fixed) {
+      st.x += st.vx * dt;
+      st.y += st.vy * dt;
+      if (st.x < st.r) { st.x = st.r; st.vx = Math.abs(st.vx); }
+      if (st.x > m.w - st.r) { st.x = m.w - st.r; st.vx = -Math.abs(st.vx); }
+      if (st.y < st.r) { st.y = st.r; st.vy = Math.abs(st.vy); }
+      if (st.y > m.h - st.r) { st.y = m.h - st.r; st.vy = -Math.abs(st.vy); }
+      if (pointInWalls(st.x, st.y, st.r)) {
+        st.vx *= -1; st.vy *= -1;
+        st.x = Math.max(st.r, Math.min(m.w - st.r, st.x + st.vx * dt * 3));
+        st.y = Math.max(st.r, Math.min(m.h - st.r, st.y + st.vy * dt * 3));
+      }
     }
-    S.craftNear = Math.hypot(p.x - st.x, p.y - st.y) < CRAFT_ZONE_R;
+    if (p) {
+      const dx = p.x - st.x, dy = p.y - st.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const minD = st.r + p.r + 3;
+      if (d < minD) {
+        p.x = st.x + dx / d * minD;
+        p.y = st.y + dy / d * minD;
+        if (S.map) { resolveCircleWalls(p); resolveCircleBlocks(p, true); }
+      }
+      const dd = Math.hypot(p.x - st.x, p.y - st.y);
+      if (dd < nearestD) { nearestD = dd; nearest = st; }
+    }
   }
+  S.craftStation = nearest;
+  S.craftNear = !!nearest && nearestD < CRAFT_ZONE_R;
 }
-
 function drawSafeZone() {
   const z = S.safeZone;
   if (!z || !S.map) return;
@@ -3587,8 +4026,14 @@ function drawSafeZone() {
   ctx.restore();
 }
 
+function craftStationList() {
+  if (S.craftStations && S.craftStations.length) return S.craftStations;
+  return S.craftStation ? [S.craftStation] : [];
+}
 function drawCraftZone() {
-  const st = S.craftStation;
+  for (const st of craftStationList()) drawCraftZoneOne(st);
+}
+function drawCraftZoneOne(st) {
   if (!st) return;
   const pulse = 0.5 + 0.5 * Math.sin(S.gameTime * 2.8);
   ctx.save();
@@ -3611,7 +4056,9 @@ function drawCraftZone() {
 }
 
 function drawCraftStation() {
-  const st = S.craftStation;
+  for (const st of craftStationList()) drawCraftStationOne(st);
+}
+function drawCraftStationOne(st) {
   if (!st) return;
   const pulse = 0.5 + 0.5 * Math.sin(st.phase * 3);
   ctx.save();
@@ -5394,6 +5841,7 @@ function update(dt) {
     S.playerSpeed = S.playerSpeed * 0.8 + instSp * 0.2;
   }
   S.prevX = p.x; S.prevY = p.y;
+  updateMapMode(dt);
 
   let targetSpread = SPREAD_MIN + Math.min(1, S.playerSpeed / PLAYER_MAX_SPEED) * SPREAD_MAX_ADD;
   if (S.focusActive) targetSpread *= FOCUS_SPREAD_MULT;
@@ -5839,7 +6287,7 @@ function update(dt) {
 
   let alive = 0;
   for (const en of S.enemies) if (en.delay <= 0) alive++;
-  if (alive === 0 && !S.over) {
+  if (alive === 0 && !S.over && !S.mapMode) {
     S.waveTimer += dt;
     if (S.waveTimer > 1.5) nextWave();
   }
@@ -6094,6 +6542,7 @@ function render() {
   ctx.scale(zoom, zoom);
   ctx.translate(-S.cam.x, -S.cam.y);
   drawMap();
+  drawMapModeDecor();
   drawSafeZone();
   drawCraftZone();
 
@@ -6367,6 +6816,7 @@ function drawMap() {
   const l = S.cam.x - vw / 2, t = S.cam.y - vh / 2;
   const r = l + vw, b = t + vh;
 
+
   // 地面
   ctx.fillStyle = theme.floor || '#0b0e17';
   ctx.fillRect(0, 0, map.w, map.h);
@@ -6389,6 +6839,29 @@ function drawMap() {
   ctx.strokeStyle = theme.edge || 'rgba(95,184,255,.35)';
   ctx.lineWidth = 2 / z;
   ctx.strokeRect(0, 0, map.w, map.h);
+
+  if (map.mapMode) {
+    for (const wl of map.walls) {
+      if (wl.x > r + 20 || wl.x + wl.w < l - 20 || wl.y > b + 20 || wl.y + wl.h < t - 20) continue;
+      ctx.fillStyle = theme.wall || '#161d2c';
+      ctx.fillRect(wl.x, wl.y, wl.w, wl.h);
+    }
+    if (map.regionEdges && map.regionEdges.length) {
+      ctx.strokeStyle = 'rgba(95,184,255,.30)';
+      ctx.lineWidth = 1.4 / z;
+      ctx.beginPath();
+      for (const e of map.regionEdges) {
+        if ((e.x1 < l - 20 && e.x2 < l - 20) || (e.x1 > r + 20 && e.x2 > r + 20)) continue;
+        if ((e.y1 < t - 20 && e.y2 < t - 20) || (e.y1 > b + 20 && e.y2 > b + 20)) continue;
+        ctx.moveTo(e.x1, e.y1); ctx.lineTo(e.x2, e.y2);
+      }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(95,184,255,.45)';
+    ctx.lineWidth = 2 / z;
+    ctx.strokeRect(0, 0, map.w, map.h);
+    return;
+  }
 
   // 墙体结构
   const glow = theme.glow || '95,184,255';
@@ -6415,6 +6888,8 @@ function drawMinimap() {
   miniCtx.clearRect(0, 0, bw, bh);
   miniCtx.fillStyle = '#000';
   miniCtx.fillRect(0, 0, bw, bh);
+
+  if (S.mapMode) { drawMapModeMinimap(); return; }
 
   const map = S.map;
   if (!map || !map.mm || !S.player) return;
@@ -8248,6 +8723,7 @@ function renderTowerSetup() {
       </div>
       <div class="mpActions" style="margin-top:14px">
         <button data-action="towerBegin">进入安全区</button>
+        <button data-action="towerMapBegin" class="secondary">地图模式</button>
         <button data-action="towerBack" class="secondary">返回开始界面</button>
       </div>
     </div>
@@ -8295,6 +8771,9 @@ overlay.addEventListener('touchend', (e) => {
 }, { passive: true });
 
 function showStart() {
+  S.mapMode = false;
+  const mapHudEl = document.getElementById('mapModeHud');
+  if (mapHudEl) mapHudEl.classList.add('hidden');
   currentUI = 'start';
   overlay.style.display = '';
   overlay.classList.add('start-mode');
@@ -8309,8 +8788,28 @@ function showStart() {
       <button id="startBtn" data-action="start">单 人</button>
       <button id="startMulti" data-action="multiplayer">双 人</button>
       <div id="changelog" aria-label="更新日志">
-        <div class="clHead"><span>更新日志</span><span>v45</span></div>
+        <div class="clHead"><span>更新日志</span><span>v50</span></div>
         <div class="clList">
+          <div class="clItem">
+            <div class="clTop"><b>v50</b><span>2026-12-12</span></div>
+            <p>地图模式缩略图的墙体改为中灰色，保留浅色可通行区、绿色玩家位置和橙色未解锁门墙。</p>
+          </div>
+          <div class="clItem">
+            <div class="clTop"><b>v49</b><span>2026-12-12</span></div>
+            <p>地图模式小地图改为整张范本布局：白色迷宫轮廓、绿色玩家位置、橙色未解锁门墙，不显示关卡序号；清关后橙色门墙消失。</p>
+          </div>
+          <div class="clItem">
+            <div class="clTop"><b>v48</b><span>2026-12-12</span></div>
+            <p>地图绘制不再逐墙描边；碰撞仍使用合并墙体矩形，绘制只填充连续墙材质并保留各关卡外层轮廓和整图外框，消除生硬的矩形线框。</p>
+          </div>
+          <div class="clItem">
+            <div class="clTop"><b>v47</b><span>2026-12-12</span></div>
+            <p>地图模式单关区域放大约4倍边长到经典一波地图量级，整图14016×14016；墙体和地面改用经典材质；未解锁相邻关卡之间增加实体门墙，清关后打开；保持视野裁剪和矩形碰撞优化。</p>
+          </div>
+          <div class="clItem">
+            <div class="clTop"><b>v46</b><span>2026-12-12</span></div>
+            <p>新增地图模式：按范本生成3504×3504迷宫，蓝色边界切分关卡，绿色区域为关卡1，清空本关才能解锁下一关；紫色整备区提供合成台；灰色数字对应经典Wave刷怪；地图纹理缓存与网格区域判定优化性能。</p>
+          </div>
           <div class="clItem">
             <div class="clTop"><b>v45</b><span>2026-12-10</span></div>
             <p>三指模式改为发射摇杆缩小并位于方向摇杆右上方；山猫夹角收窄至左右5°、间隔0.7s；机枪间隔0.15s；双人界面新增离线局域网入口，可通过本机 node server.js 在无互联网环境联机。</p>
@@ -9259,6 +9758,17 @@ overlay.addEventListener('click', (e) => {
   if (act === 'towerSpec') { towerDraft.specId = btn.dataset.spec; renderTowerSetup(); return; }
   if (act === 'towerTalent') { towerDraft.generalId = btn.dataset.talent; renderTowerSetup(); return; }
   if (act === 'towerBegin') {
+    saveTowerLoadout(towerDraft);
+    tryForceLandscape();
+    overlay.classList.add('hidden');
+    initAudio();
+    resize();
+    initGame();
+    lastTs = 0; currentUI = 'playing';
+    return;
+  }
+  if (act === 'towerMapBegin') {
+    S.mapMode = true;
     saveTowerLoadout(towerDraft);
     tryForceLandscape();
     overlay.classList.add('hidden');
