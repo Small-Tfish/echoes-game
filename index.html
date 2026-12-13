@@ -392,9 +392,9 @@ body.mobile #cardAutoBar button{font-size:9px;padding:4px 7px}
 #craftFeedback.fail{background:rgba(255,45,60,.17);border-color:rgba(255,80,90,.85);color:#ffd8dc;box-shadow:0 0 20px rgba(255,60,70,.12)}
 #craftFeedback .cfTitle{font-size:15px;font-weight:900;letter-spacing:2px}
 #craftFeedback .cfText{font-size:10px;line-height:1.65;color:rgba(245,255,250,.85);font-weight:700}
-#joyFire{right:12px;bottom:180px;width:84px;height:84px;display:none;z-index:18}
-#joyFire .joyRing{top:12px;right:12px;bottom:12px;left:12px;inset:12px}
-#joyFire .joyKnob{width:38px;height:38px;margin:-19px 0 0 -19px}
+#joyFire{right:148px;bottom:166px;width:76px;height:76px;display:none;z-index:18}
+#joyFire .joyRing{top:10px;right:10px;bottom:10px;left:10px;inset:10px}
+#joyFire .joyKnob{width:32px;height:32px;margin:-16px 0 0 -16px}
 #joyFire .joyLabel{font-size:8px}
 body.three-finger #joyFire{display:block}
 #aimAux{position:fixed;z-index:13;border:2px dashed rgba(255,80,90,.7);border-radius:50%;pointer-events:none;display:none;box-shadow:0 0 18px rgba(255,60,70,.12)}
@@ -2920,20 +2920,18 @@ function buildMapModeMinimap(map) {
   const c = document.createElement('canvas');
   c.width = 320; c.height = 320;
   const g = c.getContext('2d');
-  g.fillStyle = '#6f7478'; g.fillRect(0, 0, 320, 320);
+  g.fillStyle = '#0b0e17'; g.fillRect(0, 0, 320, 320);
   const sc = 320 / map.w;
   const step = D.worldCell * sc;
-  g.fillStyle = 'rgba(214,228,220,.92)';
+  g.fillStyle = '#3c5878';
   for (let y = 0; y < D.grid; y++) {
     for (let x = 0; x < D.grid; x++) {
-      if (map.wallCell && map.wallCell[y * D.grid + x]) continue;
-      const ch = D.regions[y * D.grid + x];
-      if (ch === '0') continue;
+      if (!map.wallCell || !map.wallCell[y * D.grid + x]) continue;
       g.fillRect(x * step, y * step, Math.ceil(step), Math.ceil(step));
     }
   }
   if (map.regionEdges) {
-    g.strokeStyle = 'rgba(95,184,255,.34)';
+    g.strokeStyle = 'rgba(95,184,255,.55)';
     g.lineWidth = 0.7;
     g.beginPath();
     for (const e of map.regionEdges) {
@@ -3097,7 +3095,7 @@ function startMapLevel(rid) {
   S.mapState.activeRegion = rid;
   S.mapState.activeLevel = level;
   S.mapState.total = 0;
-  if (level >= 6 && !S.cardMode) {
+  if (!MOBILE && level >= 6 && !S.cardMode) {
     S.cardMode = true;
     S.cards = makeCardSlots();
     S.skillHudHidden = false;
@@ -4322,7 +4320,7 @@ function nextWave() {
   S.banner.text += ' · 金身 3s';
   sfx(520, 0.12, 'triangle', 0.04);
 
-  if (S.wave > PRESET_WAVES && !S.cardMode) {
+  if (!MOBILE && S.wave > PRESET_WAVES && !S.cardMode) {
     S.cardMode = true;
     S.cards = makeCardSlots();
     S.skillHudHidden = false;
@@ -4343,7 +4341,7 @@ function nextWave() {
       if (ms) ms.style.display = '';
     }
   }
-  if (S.wave > PRESET_WAVES) spawnCraftStation();
+  if (!MOBILE && S.wave > PRESET_WAVES) spawnCraftStation();
 
   const n = S.wave;
   const baseTotal = n <= PRESET_WAVES
@@ -8788,8 +8786,12 @@ function showStart() {
       <button id="startBtn" data-action="start">单 人</button>
       <button id="startMulti" data-action="multiplayer">双 人</button>
       <div id="changelog" aria-label="更新日志">
-        <div class="clHead"><span>更新日志</span><span>v50</span></div>
+        <div class="clHead"><span>更新日志</span><span>v51</span></div>
         <div class="clList">
+          <div class="clItem">
+            <div class="clTop"><b>v51</b><span>2026-12-13</span></div>
+            <p>缩略图取消橙色门墙，改用灰色；缩略图改为经典深色/蓝灰风格；手机端取消卡槽模式与卡槽合成台；三指发射按钮缩小并移动到方向摇杆左上方。</p>
+          </div>
           <div class="clItem">
             <div class="clTop"><b>v50</b><span>2026-12-12</span></div>
             <p>地图模式缩略图的墙体改为中灰色，保留浅色可通行区、绿色玩家位置和橙色未解锁门墙。</p>
