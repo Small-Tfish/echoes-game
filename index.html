@@ -813,9 +813,9 @@ const TOWER_TEMPLATES = [
   },
   {
     id:'vesta', name:'灶神-40', mode:'auto', spread:65, vision:80, magSize:90,
-    interval:0.45, damage:35, muzzleK:0.0001, durability:55, bulletSpeed:270,
+    interval:0.45, damage:35, muzzleK:0.0001, durability:55, bulletSpeed:3000,
     reserve:450, reload:2.6, pellets:1, pierce:0, bulletType:'grenade', color:'#ff9d5c',
-    explosive:true, explosionRadius:80, explosionDamage:20, sound:'vesta', turn:480, note:'范围清群，低初速需预判'
+    explosive:true, explosionRadius:80, explosionDamage:20, sound:'vesta', turn:480, note:'范围清群，高速榴弹'
   },
   {
     id:'tesla', name:'雷针-7', mode:'single', spread:15, vision:100, magSize:10,
@@ -2952,20 +2952,32 @@ function drawMapModeMinimap() {
   minimapModeEl.classList.add('global');
   minimapWrap.classList.remove('local');
   if (!map || !map.mm || !p) return;
-  const fit = Math.min(bw / map.w, bh / map.h);
-  const dw = map.w * fit, dh = map.h * fit;
-  const ox = (bw - dw) / 2, oy = (bh - dh) / 2;
-  miniCtx.drawImage(map.mm, 0, 0, map.mm.width, map.mm.height, ox, oy, dw, dh);
-  if (S.map.gates) {
-    for (const gate of S.map.gates) {
-      if (mapGateOpen(gate)) continue;
-      miniCtx.fillStyle = 'rgba(255,160,60,.92)';
-      for (const r of gate.rects) {
-        miniCtx.fillRect(ox + r.x * fit, oy + r.y * fit, Math.max(1, r.w * fit), Math.max(1, r.h * fit));
+  const fitX = (bw - 6) / map.w, fitY = (bh - 6) / map.h;
+  const ox = 3, oy = 3;
+  miniCtx.drawImage(map.mm, 0, 0, map.mm.width, map.mm.height, ox, oy, bw - 6, bh - 6);
+  const st = S.mapState || {};
+  const half = MAP_MODE_DATA.worldCell / 2;
+  const cs = MAP_MODE_DATA.worldCell;
+  if (st.lit) {
+    miniCtx.fillStyle = 'rgba(255,210,80,.72)';
+    for (const key in st.lit) {
+      const cells = S.map.regionCells && S.map.regionCells[key];
+      if (!cells) continue;
+      for (const q of cells) {
+        miniCtx.fillRect(ox + (q.x - half) * fitX, oy + (q.y - half) * fitY, Math.max(1, cs * fitX), Math.max(1, cs * fitY));
       }
     }
   }
-  const px = ox + p.x * fit, py = oy + p.y * fit;
+  if (S.map.gates) {
+    for (const gate of S.map.gates) {
+      if (mapGateOpen(gate)) continue;
+      miniCtx.fillStyle = 'rgba(176,186,192,.96)';
+      for (const r of gate.rects) {
+        miniCtx.fillRect(ox + r.x * fitX, oy + r.y * fitY, Math.max(2, r.w * fitX), Math.max(2, r.h * fitY));
+      }
+    }
+  }
+  const px = ox + p.x * fitX, py = oy + p.y * fitY;
   miniCtx.fillStyle = '#39ff88';
   miniCtx.shadowColor = '#39ff88';
   miniCtx.shadowBlur = 9;
@@ -3013,25 +3025,21 @@ function mapModeRandomPoint(id, avoidPlayer) {
   }
   return best || arr[0];
 }
-function buildMapWaveTypes(n) {
-  const baseTotal = n <= PRESET_WAVES ? Math.round(14 + n * 6 + Math.max(0, n - 3) * 10) : 84 + (n - 6) * 20;
-  const total = Math.min(150, baseTotal);
-  const shooters = Math.round(total * 0.20);
-  const splitters = Math.round(total * 0.15);
-  const fortresses = n >= 5 ? Math.min(4, 1 + Math.floor((n - 5) / 3)) : 0;
-  const regens = n >= 5 ? 1 + Math.min(3, Math.floor((n - 5) / 4)) : 0;
-  const turretMobs = n > 10 ? Math.min(20, n) : 0;
-  const hunters = n >= 2 ? Math.max(0, total - Math.round(total * 0.45) - shooters - splitters - fortresses) : 0;
-  const trackers = Math.max(0, total - shooters - splitters - hunters - fortresses);
-  const blindChance = n >= 4 ? Math.min(0.7, 0.35 + (n - 4) * 0.06) : 0;
+function classicMapWaveCount(n) {
+  return n <= PRESET_WAVES
+    ? Math.round(14 + n * 6 + Math.max(0, n - 3) * 10)
+    : 84 + (n - 6) * 20;
+}
+function buildMapWaveTypes(n, hasBoss) {
+  const total = Math.max(1, classicMapWaveCount(n));
+  const pool = ['tracker', 'tracker', 'shooter', 'hunter'];
+  if (n >= 2) pool.push('splitter');
+  if (n >= 4) pool.push('blinder');
+  if (n >= 5) pool.push('fortress', 'regen');
+  if (n > 10) pool.push('turretMob');
+  const offset = Math.floor(Math.random() * pool.length);
   const types = [];
-  for (let i = 0; i < trackers; i++) types.push('tracker');
-  for (let i = 0; i < shooters; i++) types.push(Math.random() < blindChance ? 'blinder' : 'shooter');
-  for (let i = 0; i < splitters; i++) types.push('splitter');
-  for (let i = 0; i < hunters; i++) types.push('hunter');
-  for (let i = 0; i < fortresses; i++) types.push('fortress');
-  for (let i = 0; i < regens; i++) types.push('regen');
-  for (let i = 0; i < turretMobs; i++) types.push('turretMob');
+  for (let i = 0; i < total; i++) types.push(pool[(offset + i) % pool.length]);
   for (let i = types.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     const t = types[i]; types[i] = types[j]; types[j] = t;
@@ -3071,6 +3079,7 @@ function initMapMode() {
     total: 0,
     blockAt: 0,
     lastX: spawn.x, lastY: spawn.y,
+    lit: {},
     done: false
   };
   S.craftStations = [];
@@ -3106,7 +3115,8 @@ function startMapLevel(rid) {
     }
     showSkillToast('关卡 ' + level + ' · 残响卡槽启用');
   }
-  const types = buildMapWaveTypes(level);
+  const hasBoss = level % BOSS_INTERVAL === 0;
+  const types = buildMapWaveTypes(level, hasBoss);
   for (const type of types) {
     const pt = mapModeRandomPoint(rid, true) || mapModeRegionCenter(rid);
     spawnEnemy(type, Math.random() * 650, false, pt);
@@ -3144,11 +3154,17 @@ function clearMapLevel() {
   for (const lv of order) { if (lv > st.maxCleared) { next = lv; break; } }
   if (next === null) {
     st.unlockedMax = st.maxCleared;
+    st.lit = {};
     st.done = true;
     S.banner = { text: '地图模式完成 · 全部关卡已清空', life: 3.5 };
     S.score += 500;
   } else {
     st.unlockedMax = next;
+    st.lit = {};
+    for (const key in MAP_MODE_DATA.regionInfo) {
+      const ri = MAP_MODE_DATA.regionInfo[key];
+      if (ri.level === next && !st.cleared[key]) st.lit[key] = true;
+    }
     refreshMapGates();
   S.banner = { text: '关卡 ' + level + ' 完成 · 解锁关卡 ' + next, life: 2.6 };
     S.score += 50 + level * 15;
@@ -3164,21 +3180,21 @@ function updateMapMode(dt) {
   const info = mapModeInfo(rid);
   let blockedNow = false;
   if (rid && info) {
-    const blockedByActive = st.activeRegion && rid !== st.activeRegion && info.level > 0 && !st.cleared[rid];
     const blockedByLevel = info.level > 0 && info.level > st.unlockedMax;
-    if (blockedByActive || blockedByLevel) {
+    if (blockedByLevel) {
       blockedNow = true;
       p.x = st.lastX; p.y = st.lastY;
       S.pvx = 0; S.pvy = 0;
       if (!st.blockAt || S.gameTime - st.blockAt > 1.2) {
         st.blockAt = S.gameTime;
-        showSkillToast(blockedByActive ? '先清除当前关卡' : '关卡 ' + info.level + ' 尚未解锁');
+        showSkillToast('关卡 ' + info.level + ' 尚未解锁');
       }
     }
   }
   if (!blockedNow) { st.lastX = p.x; st.lastY = p.y; }
   const nowRid = mapModeRegionAt(p.x, p.y);
   const nowInfo = mapModeInfo(nowRid);
+  if (st.lit && st.lit[nowRid]) delete st.lit[nowRid];
   if (!st.activeRegion && nowInfo && nowInfo.level > 0 && !st.cleared[nowRid] && nowInfo.level <= st.unlockedMax) {
     startMapLevel(nowRid);
   }
@@ -3199,13 +3215,26 @@ function updateMapModeHud() {
   const st = S.mapState;
   if (!st) { el.innerHTML = ''; return; }
   const level = st.activeLevel || st.maxCleared || 1;
-  const html = '<b>地图模式 · 关卡 ' + level + '</b><span>' + (st.activeRegion ? '清除本关全部怪物后解锁下一关' : '前往已解锁的关卡') + '</span>';
+  const litCount = st.lit ? Object.keys(st.lit).length : 0;
+  const hint = st.activeRegion ? '清除本关全部怪物后解锁下一关' : (litCount ? '前往地图上亮起的下一关' : '前往已解锁的关卡');
+  const html = '<b>地图模式 · 关卡 ' + level + '</b><span>' + hint + '</span>';
   if (el.innerHTML !== html) el.innerHTML = html;
 }
 function drawMapModeDecor() {
   if (!S.mapMode || !S.map) return;
   const z = S.cam.zoom || 1;
+  const st = S.mapState || {};
+  const lit = st.lit || {};
+  const half = MAP_MODE_DATA.worldCell / 2;
+  const cs = MAP_MODE_DATA.worldCell;
+  const pulse = 0.5 + 0.5 * Math.sin(S.gameTime * 3.2);
   ctx.save();
+  for (const key in lit) {
+    const cells = S.map.regionCells && S.map.regionCells[key];
+    if (!cells) continue;
+    ctx.fillStyle = 'rgba(255,205,70,' + (0.055 + pulse * 0.055) + ')';
+    for (const q of cells) ctx.fillRect(q.x - half, q.y - half, cs, cs);
+  }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const key in MAP_MODE_DATA.regionInfo) {
     const id = Number(key), info = MAP_MODE_DATA.regionInfo[key];
@@ -3213,8 +3242,17 @@ function drawMapModeDecor() {
     const c = mapModeRegionCenter(id);
     const unlocked = info.level <= (S.mapState ? S.mapState.unlockedMax : 1);
     ctx.font = '900 26px -apple-system, "Microsoft YaHei", sans-serif';
-    ctx.fillStyle = unlocked ? 'rgba(150,215,255,.34)' : 'rgba(110,135,160,.18)';
-    ctx.fillText(String(info.level), c.x, c.y);
+    const isLit = !!lit[key];
+    if (isLit) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(255,205,70,.95)'; ctx.shadowBlur = 18;
+      ctx.fillStyle = 'rgba(255,225,120,' + (0.78 + pulse * 0.22) + ')';
+      ctx.fillText(String(info.level), c.x, c.y);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = unlocked ? 'rgba(150,215,255,.34)' : 'rgba(110,135,160,.18)';
+      ctx.fillText(String(info.level), c.x, c.y);
+    }
   }
   for (const st of (S.craftStations || [])) {
     ctx.fillStyle = 'rgba(170,70,255,.12)';
@@ -3774,34 +3812,6 @@ function drawLasers() {
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.restore();
-  }
-  for (const poly of (S.laserPolys || [])) {
-    for (let i = 0; i < poly.hull.length; i++) {
-      const a = poly.hull[i], b = poly.hull[(i + 1) % poly.hull.length];
-      const segs = 10;
-      for (let k = 0; k < segs; k++) {
-        const t0 = k / segs, t1 = (k + 1) / segs;
-        const x0 = a.x + (b.x - a.x) * t0, y0 = a.y + (b.y - a.y) * t0;
-        const x1 = a.x + (b.x - a.x) * t1, y1 = a.y + (b.y - a.y) * t1;
-        const wob = 0.5 + 0.5 * Math.sin(time * 7 + i * 1.7 + k * 0.9);
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255,35,45,' + (0.16 + wob * 0.15) + ')';
-        ctx.lineWidth = 8 + wob * 5;
-        ctx.lineCap = 'round';
-        ctx.shadowColor = 'rgba(255,40,50,.85)';
-        ctx.shadowBlur = 14 + wob * 10;
-        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,80,90,' + (0.85 + wob * 0.15) + ')';
-        ctx.lineWidth = 2.2 + wob * 2.8;
-        ctx.shadowBlur = 8;
-        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,220,220,' + (0.4 + wob * 0.35) + ')';
-        ctx.lineWidth = 0.8 + wob * 0.8;
-        ctx.shadowBlur = 4;
-        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-        ctx.restore();
-      }
-    }
   }
   for (const l of S.lasers) {
     const pulse = 0.5 + 0.5 * Math.sin(time * 5 + l.phase);
@@ -6333,7 +6343,7 @@ function killEnemy(idx, energyGain) {
   S.particles.push({ x: en.x, y: en.y, vx: 0, vy: 0, life: .3, maxLife: .3, color: '255,255,255', size: en.r * 2, ring: true });
 
   if (en.type === 'regen') {
-    spawnRedSkillAt(en.x, en.y, Math.random() < 0.5 ? 'rapid' : 'speed');
+    S.powerups.push({ x: en.x, y: en.y, type: 'secondChance', life: POWERUP_LIFE, maxLife: POWERUP_LIFE, bob: Math.random() * Math.PI * 2, spawnT: 0 });
   }
   if (en.type === 'fortress') {
     // 堡垒必掉方块
@@ -8786,8 +8796,16 @@ function showStart() {
       <button id="startBtn" data-action="start">单 人</button>
       <button id="startMulti" data-action="multiplayer">双 人</button>
       <div id="changelog" aria-label="更新日志">
-        <div class="clHead"><span>更新日志</span><span>v51</span></div>
+        <div class="clHead"><span>更新日志</span><span>v53</span></div>
         <div class="clList">
+          <div class="clItem">
+            <div class="clTop"><b>v53</b><span>2026-12-18</span></div>
+            <p>地图模式关卡数字仅决定怪物总数，怪物随机混合；解除怪物区域限制与150上限，Boss计入总数；清关后下一关在地图/缩略图以金色亮起，进入后熄灭；同编号区域各自独立刷怪。</p>
+          </div>
+          <div class="clItem">
+            <div class="clTop"><b>v52</b><span>2026-12-18</span></div>
+            <p>灶神榴弹初速270→3000；多人新增省流/均衡/高质选项，地图按需同步、附近实体过滤与数值压缩，修复客机小地图重建；移除激光边缘复杂抖动动画；回生体必掉第二次机会复活道具。</p>
+          </div>
           <div class="clItem">
             <div class="clTop"><b>v51</b><span>2026-12-13</span></div>
             <p>缩略图取消橙色门墙，改用灰色；缩略图改为经典深色/蓝灰风格；手机端取消卡槽模式与卡槽合成台；三指发射按钮缩小并移动到方向摇杆左上方。</p>
@@ -8975,6 +8993,32 @@ let netRole = null;
 let netPeerId = '';
 let netSnapT = 0;
 let netInputT = 0;
+let netSentMap = null;
+let netMapResendT = 0;
+let netSentPeer = '';
+const NET_PROFILE_KEY = 'echoes_net_profile_v1';
+const NET_PROFILES = {
+  low: { label: '省流', snap: 6, input: 15, mapResend: 8, filter: true, range: 2000, pack: true },
+  balanced: { label: '均衡', snap: 8, input: 20, mapResend: 5, filter: false, range: 0, pack: true },
+  high: { label: '高质', snap: 10, input: 20, mapResend: 3, filter: false, range: 0, pack: false }
+};
+function loadNetProfile() {
+  try {
+    const v = localStorage.getItem(NET_PROFILE_KEY);
+    if (v && NET_PROFILES[v]) return v;
+  } catch (e) {}
+  return 'low';
+}
+let netProfile = loadNetProfile();
+function saveNetProfile() {
+  try { localStorage.setItem(NET_PROFILE_KEY, netProfile); } catch (e) {}
+}
+function netCfg() {
+  return NET_PROFILES[netProfile] || NET_PROFILES.low;
+}
+function netProfileLabel() {
+  return (netCfg() || {}).label || '省流';
+}
 let sb = null;
 let sbChannel = null;
 let sbMode = false;
@@ -9375,9 +9419,10 @@ function showMultiplayer() {
       <h2>多人房间</h2>
       <p class="mpSub">${subText}</p>
       ${nameRow}
+      <div class="mpHint">联机性能：省流=6Hz快照+附近实体+地图按需发送；均衡=8Hz；高质=10Hz。</div>
       <div id="mpBody"></div>
       <div class="mpStatus" id="mpStatus"></div>
-      <div class="mpActions"><button data-action="guestToggle" class="secondary">${guestMode ? '房主模式' : '访客快速加入'}</button>${forceLan ? '<button data-action="lanOff" class="secondary">在线模式</button>' : ''}<button data-action="mpBack" class="secondary">返回开始界面</button></div>
+      <div class="mpActions"><button data-action="guestToggle" class="secondary">${guestMode ? '房主模式' : '访客快速加入'}</button><button data-action="netProfile" class="secondary">联机性能：${netProfileLabel()}</button>${forceLan ? '<button data-action="lanOff" class="secondary">在线模式</button>' : ''}<button data-action="mpBack" class="secondary">返回开始界面</button></div>
       <div class="mpHint">连接：${backendLabel}<br>Supabase 模式需要在 index.html 填入项目 URL 与 anon public key；旧 Node 模式则填 wss:// 地址。</div>
     </div>
   `;
@@ -9465,7 +9510,7 @@ function mpStartMultiplayer(msg) {
   S.roomRole = mpRoomRole;
   S.netRole = netRole;
   S.netPeerId = netPeerId;
-  netSnapT = 0; netInputT = 0;
+  netSnapT = 0; netInputT = 0; netSentMap = null; netSentPeer = ''; netMapResendT = 0;
   if (netRole === 'host' && netPeerId) spawnGuestPlayer();
   if (mpPendingAI) spawnAiMate();
   lastTs = 0; currentUI = 'playing';
@@ -9557,10 +9602,41 @@ function updateGuestPlayer(dt) {
   }
 }
 
-function makeNetSnapshot() {
+function netSerializeMap(map) {
+  if (!map) return null;
   return {
+    w: map.w, h: map.h, walls: map.walls, spawn: map.spawn, name: map.name,
+    theme: map.theme, mapMode: !!map.mapMode, wallCell: map.wallCell,
+    regionEdges: map.regionEdges, regionCells: map.regionCells,
+    gates: map.gates, baseWalls: map.baseWalls
+  };
+}
+function netFilterList(list, ref, range) {
+  if (!list) return [];
+  const out = [];
+  for (const e of list) {
+    if (!e) continue;
+    if (e.type === 'boss' || !ref || typeof e.x !== 'number' || typeof e.y !== 'number' || Math.hypot(e.x - ref.x, e.y - ref.y) <= range) out.push(e);
+  }
+  return out;
+}
+function netPackList(list) {
+  const out = [];
+  for (const e of (list || [])) {
+    const o = {};
+    for (const k in e) {
+      const v = e[k];
+      if (typeof v === 'function') continue;
+      o[k] = (typeof v === 'number') ? Math.round(v * 100) / 100 : v;
+    }
+    out.push(o);
+  }
+  return out;
+}
+function makeNetSnapshot(includeMap) {
+  const cfg = netCfg();
+  const snap = {
     players: { host: netSerializePlayer(S.player), guest: netSerializePlayer(S.player2) },
-    map: S.map,
     enemies: S.enemies, pBullets: S.pBullets, eBullets: S.eBullets,
     echoes: S.echoes, pets: S.pets, powerups: S.powerups,
     blocks: S.blocks, shockwaves: S.shockwaves, knives: S.knives,
@@ -9571,17 +9647,40 @@ function makeNetSnapshot() {
     banner: S.banner, gameTime: S.gameTime, over: S.over, running: S.running, craftStation: S.craftStation,
     rapidStacks: S.rapidStacks, spreadStacks: S.spreadStacks
   };
+  if (includeMap) snap.map = netSerializeMap(S.map);
+  if (cfg.filter) {
+    const ref = S.player2 || S.player;
+    snap.enemies = netFilterList(S.enemies, ref, cfg.range);
+    snap.pBullets = netFilterList(S.pBullets, ref, cfg.range);
+    snap.eBullets = netFilterList(S.eBullets, ref, cfg.range);
+    snap.echoes = netFilterList(S.echoes, ref, cfg.range);
+    snap.pets = netFilterList(S.pets, ref, cfg.range);
+    snap.powerups = netFilterList(S.powerups, ref, cfg.range);
+    snap.knives = netFilterList(S.knives, ref, cfg.range);
+  }
+  if (cfg.pack) {
+    snap.enemies = netPackList(snap.enemies);
+    snap.pBullets = netPackList(snap.pBullets);
+    snap.eBullets = netPackList(snap.eBullets);
+    snap.powerups = netPackList(snap.powerups);
+  }
+  return snap;
 }
 
 function netHostTick(dt) {
   if (netRole !== 'host' || !netPeerId) return;
+  const cfg = netCfg();
   netSnapT -= dt;
-  if (netSnapT <= 0) {
-    netSnapT = 1 / 10;
-    mpSend({ type: 'relay', data: { k: 'snap', snap: makeNetSnapshot() } });
-  }
+  netMapResendT -= dt;
+  if (netSnapT > 0) return;
+  netSnapT = 1 / cfg.snap;
+  const mapChanged = S.map !== netSentMap;
+  const peerChanged = netPeerId !== netSentPeer;
+  const includeMap = mapChanged || peerChanged || netMapResendT <= 0;
+  const snap = makeNetSnapshot(includeMap);
+  if (includeMap) { netSentMap = S.map; netSentPeer = netPeerId; netMapResendT = cfg.mapResend; }
+  mpSend({ type: 'relay', data: { k: 'snap', snap: snap } });
 }
-
 function netGuestUpdate(dt, mw) {
   if (!S.player) return;
   updateCamera(dt, true);
@@ -9595,8 +9694,8 @@ function netGuestUpdate(dt, mw) {
   if (len > 1) { mx /= len; my /= len; }
   netInputT -= dt;
   if (netInputT <= 0) {
-    netInputT = 1 / 20;
-    const shoot = MOBILE ? (touchAim.active && touchAim.mag > 0.16) : true;
+    netInputT = 1 / netCfg().input;
+    const shoot = MOBILE ? (S.threeFingerMode ? (!!touchFire.held || !!S.singleFireQueued) : (touchAim.active && touchAim.mag > 0.5)) : true;
     mpSend({ type: 'relay', data: { k: 'input', mx, my, ax: mw.x, ay: mw.y, shoot } });
   }
 }
@@ -9604,7 +9703,10 @@ function netGuestUpdate(dt, mw) {
 function applyNetSnapshot(snap) {
   if (netRole !== 'guest' || !snap || !snap.players) return;
   const wasOver = S.over;
-  S.map = snap.map;
+  if (snap.map) {
+    S.map = snap.map;
+    try { if (!S.map.mm || !S.map.mm.width) buildMapMinimap(S.map); } catch (e) {}
+  }
   S.player = snap.players.guest;
   S.player2 = snap.players.host;
   if (!S.player) return;
@@ -9804,6 +9906,13 @@ overlay.addEventListener('click', (e) => {
     mpRoom = null;
     mpStatusMsg = '';
     if (mpSocket) { try { mpSocket.close(); } catch (e) {} mpSocket = null; }
+    showMultiplayer();
+    return;
+  }
+  if (act === 'netProfile') {
+    const order = ['low', 'balanced', 'high'];
+    netProfile = order[(order.indexOf(netProfile) + 1) % order.length];
+    saveNetProfile();
     showMultiplayer();
     return;
   }
