@@ -5684,12 +5684,14 @@ function towerExplode(b, x, y) {
 function update(dt) {
   const now = performance.now();
   S.gameTime += dt;
-  updateCardStackTimers(dt);
-  updateTowerState(dt);
-  updateTowerSecondary(dt);
-  updatePeregrineHeat(dt);
-  updateRedSkills(dt);
-  updateLasers(dt);
+  if (netRole !== 'guest') {
+    updateCardStackTimers(dt);
+    updateTowerState(dt);
+    updateTowerSecondary(dt);
+    updatePeregrineHeat(dt);
+    updateRedSkills(dt);
+    updateLasers(dt);
+  }
   if (S.mobileTowerSniper) S.focusActive = true;
   const p = S.player;
 
@@ -6656,6 +6658,7 @@ function render() {
   drawPets();
 
   for (const b of S.pBullets) {
+    if (b.x < cull.l - 80 || b.x > cull.r + 80 || b.y < cull.t - 80 || b.y > cull.b + 80) continue;
     if (b.isSniper) {
       if (b.trail && b.trail.length > 1) {
         for (let i = 0; i < b.trail.length - 1; i++) {
@@ -6675,6 +6678,7 @@ function render() {
   }
 
   for (const b of S.eBullets) {
+    if (b.x < cull.l - 80 || b.x > cull.r + 80 || b.y < cull.t - 80 || b.y > cull.b + 80) continue;
     ctx.globalAlpha = Math.min(1, b.life / 0.45);   // 到射程末端淡出
     if (b.blind) {
       ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 16;
@@ -6757,6 +6761,7 @@ function render() {
   }
 
   for (const pt of S.particles) {
+    if (pt.x < cull.l - 120 || pt.x > cull.r + 120 || pt.y < cull.t - 120 || pt.y > cull.b + 120) continue;
     const a = Math.max(0, pt.life / pt.maxLife);
     if (pt.text) {
       ctx.globalAlpha = Math.min(1, a * 1.6); ctx.fillStyle = `rgba(${pt.color},1)`;
@@ -8796,8 +8801,20 @@ function showStart() {
       <button id="startBtn" data-action="start">单 人</button>
       <button id="startMulti" data-action="multiplayer">双 人</button>
       <div id="changelog" aria-label="更新日志">
-        <div class="clHead"><span>更新日志</span><span>v54</span></div>
+        <div class="clHead"><span>更新日志</span><span>v57</span></div>
         <div class="clList">
+          <div class="clItem">
+            <div class="clTop"><b>v57</b><span>2026-12-19</span></div>
+            <p>客机画面抽帧修复：客机不再本地跑炮塔/机枪/激光/红技能/卡牌计时；子弹与粒子增加视野裁剪；插值速率跟随房主快照频率；省流档8Hz/均衡10Hz/高质15Hz。</p>
+          </div>
+          <div class="clItem">
+            <div class="clTop"><b>v56</b><span>2026-12-19</span></div>
+            <p>联机流畅度：快照实体稳定ID与位置插值；客机本地移动预测+房主校正；玩家/镜头按快照周期插值；保留输入阈值、地图确认和二进制回退；档位提升到10/12/15Hz。</p>
+          </div>
+          <div class="clItem">
+            <div class="clTop"><b>v55</b><span>2026-12-19</span></div>
+            <p>修复客机无图像：地图事件带 mid 并需客机 ack，未确认1秒重发；客机收到地图强制替换并重建小地图；二进制快照1.5秒无数据自动回退JSON；地图与快照事件分离。</p>
+          </div>
           <div class="clItem">
             <div class="clTop"><b>v54</b><span>2026-12-19</span></div>
             <p>联机本质优化：Supabase 快照 gzip 二进制 ArrayBuffer、能力协商与 JSON 回退；地图独立事件且去 Canvas；room:{id}:game 主题；输入阈值/心跳；三档8/10/15Hz；快照序号与玩家插值。</p>
@@ -9000,6 +9017,17 @@ let netInputT = 0;
 let netSentMap = null;
 let netMapResendT = 0;
 let netSentPeer = '';
+let netSnapSeq = 0;
+let netLastSeq = 0;
+let netLastInput = { mx: 0, my: 0, ax: 0, ay: 0, shoot: false, t: 0 };
+let netMapId = 0;
+let netMapAck = 0;
+let netMapAckPending = 0;
+let netLastSnapAt = 0;
+let netUseBinary = false;
+let netForceInput = false;
+let netEntitySeq = 0;
+let netRemoteSnapRate = 10;
 const NET_PROFILE_KEY = 'echoes_net_profile_v1';
 const NET_PROFILES = {
   low: { label: '省流', snap: 8, input: 15, mapResend: 8, filter: true, range: 2000, pack: true },
@@ -9181,7 +9209,7 @@ function sbSend(obj) {
   if (t === 'relay' && sbChannel) {
     const d = obj.data || {};
     if (d.k === 'map') {
-      sbChannel.send({ type: 'broadcast', event: 'map', payload: { map: d.map } });
+      sbChannel.send({ type: 'broadcast', event: 'map', payload: { map: d.map, mid: d.mid } });
     } else if (d.k === 'input') {
       sbChannel.send({ type: 'broadcast', event: 'input', payload: d });
     } else if (d.k === 'snap') {
@@ -9243,7 +9271,7 @@ function sbOpenChannel(code, isHost) {
         mpHandle({ type: 'relay', data: { k: 'input', ...(payload || {}) } });
       });
       sbChannel.on('broadcast', { event: 'map' }, ({ payload }) => {
-        mpHandle({ type: 'relay', data: { k: 'map', map: payload && payload.map } });
+        mpHandle({ type: 'relay', data: { k: 'map', map: payload && payload.map, mid: payload && payload.mid } });
       });
       sbChannel.on('broadcast', { event: 'snap' }, async ({ payload }) => {
         let snap = null;
@@ -9404,10 +9432,12 @@ function mpHandle(msg) {
   if (msg.type === 'relay') {
     const data = msg.data || {};
     if (data.k === 'map' && netRole === 'guest') {
-      applyNetMap(data.map);
+      applyNetMap(data.map, data.mid);
     } else if (data.k === 'input' && netRole === 'host') {
       S.guestInput = data;
+      if (data.mapAck && data.mapAck > netMapAck) netMapAck = data.mapAck;
     } else if (data.k === 'snap' && netRole === 'guest') {
+      netLastSnapAt = performance.now();
       applyNetSnapshot(data.snap);
     }
     return;
@@ -9447,7 +9477,7 @@ function showMultiplayer() {
       <h2>多人房间</h2>
       <p class="mpSub">${subText}</p>
       ${nameRow}
-      <div class="mpHint">联机性能：省流=8Hz快照+附近实体+地图按需发送；均衡=10Hz；高质=15Hz。</div>
+      <div class="mpHint">联机性能：省流=8Hz快照+附近实体；均衡=10Hz；高质=15Hz。</div>
       <div id="mpBody"></div>
       <div class="mpStatus" id="mpStatus"></div>
       <div class="mpActions"><button data-action="guestToggle" class="secondary">${guestMode ? '房主模式' : '访客快速加入'}</button><button data-action="netProfile" class="secondary">联机性能：${netProfileLabel()}</button>${forceLan ? '<button data-action="lanOff" class="secondary">在线模式</button>' : ''}<button data-action="mpBack" class="secondary">返回开始界面</button></div>
@@ -9538,7 +9568,7 @@ function mpStartMultiplayer(msg) {
   S.roomRole = mpRoomRole;
   S.netRole = netRole;
   S.netPeerId = netPeerId;
-  netSnapT = 0; netInputT = 0; netSentMap = null; netSentPeer = ''; netMapResendT = 0; netSnapSeq = 0; netLastSeq = 0; netLastInput = { mx: 0, my: 0, ax: 0, ay: 0, shoot: false, t: 0 };
+  netSnapT = 0; netInputT = 0; netSentMap = null; netSentPeer = ''; netMapResendT = 0; netSnapSeq = 0; netLastSeq = 0; netMapId = 0; netMapAck = 0; netMapAckPending = 0; netLastSnapAt = performance.now(); netUseBinary = netCanBinary(); netForceInput = false; netLastInput = { mx: 0, my: 0, ax: 0, ay: 0, shoot: false, t: 0 };
   if (netRole === 'host' && netPeerId) spawnGuestPlayer();
   if (mpPendingAI) spawnAiMate();
   lastTs = 0; currentUI = 'playing';
@@ -9646,6 +9676,38 @@ async function netDecompressSnap(buf) {
   const text = await new Response(stream).text();
   return JSON.parse(text);
 }
+function netTagList(list) {
+  if (!list) return;
+  for (const e of list) {
+    if (e && e.__nid === undefined) e.__nid = ++netEntitySeq;
+  }
+}
+function netPrepareList(key, newList) {
+  const old = S[key] || [];
+  const byId = {};
+  for (const e of old) if (e && e.__nid !== undefined) byId[e.__nid] = e;
+  for (const e of (newList || [])) {
+    if (e && e.__nid !== undefined && byId[e.__nid]) {
+      const o = byId[e.__nid];
+      e._ix = o.x; e._iy = o.y; e._tx = e.x; e._ty = e.y; e._lt = 0;
+    }
+  }
+  S[key] = newList || [];
+}
+function netLerpEntities(dt) {
+  const rate = Math.max(6, (netRemoteSnapRate || 10) * 1.05);
+  const lists = [S.enemies, S.pBullets, S.eBullets, S.echoes, S.pets, S.powerups, S.knives, S.shockwaves];
+  for (const list of lists) {
+    if (!list) continue;
+    for (const e of list) {
+      if (!e || e._ix === undefined) continue;
+      e._lt = Math.min(1, (e._lt || 0) + dt * rate);
+      const t = e._lt, k = t * t * (3 - 2 * t);
+      e.x = e._ix + (e._tx - e._ix) * k;
+      e.y = e._iy + (e._ty - e._iy) * k;
+    }
+  }
+}
 function netSerializeMap(map) {
   if (!map) return null;
   return {
@@ -9679,6 +9741,7 @@ function netPackList(list) {
 }
 function makeNetSnapshot(includeMap) {
   const cfg = netCfg();
+  netTagList(S.enemies); netTagList(S.pBullets); netTagList(S.eBullets); netTagList(S.echoes); netTagList(S.pets); netTagList(S.powerups); netTagList(S.knives); netTagList(S.shockwaves);
   const snap = {
     players: { host: netSerializePlayer(S.player), guest: netSerializePlayer(S.player2) },
     enemies: S.enemies, pBullets: S.pBullets, eBullets: S.eBullets,
@@ -9689,7 +9752,8 @@ function makeNetSnapshot(includeMap) {
     visionTimer: S.visionTimer, visionBank: S.visionBank,
     goldenTimer: S.goldenTimer, burrowTimer: S.burrowTimer,
     banner: S.banner, gameTime: S.gameTime, over: S.over, running: S.running, craftStation: S.craftStation,
-    rapidStacks: S.rapidStacks, spreadStacks: S.spreadStacks
+    rapidStacks: S.rapidStacks, spreadStacks: S.spreadStacks,
+    rate: cfg.snap
   };
   if (cfg.filter) {
     const ref = S.player2 || S.player;
@@ -9719,10 +9783,12 @@ function netHostTick(dt) {
   netSnapT = 1 / cfg.snap;
   const mapChanged = S.map !== netSentMap;
   const peerChanged = netPeerId !== netSentPeer;
-  const includeMap = mapChanged || peerChanged || netMapResendT <= 0;
+  const needAck = netMapId > 0 && netMapAck < netMapId;
+  const includeMap = mapChanged || peerChanged || netMapId === 0 || (needAck && netMapResendT <= 0);
   if (includeMap) {
-    mpSend({ type: 'relay', data: { k: 'map', map: netSerializeMap(S.map) } });
-    netSentMap = S.map; netSentPeer = netPeerId; netMapResendT = cfg.mapResend;
+    netMapId++;
+    mpSend({ type: 'relay', data: { k: 'map', map: netSerializeMap(S.map), mid: netMapId } });
+    netSentMap = S.map; netSentPeer = netPeerId; netMapResendT = 1;
   }
   const snap = makeNetSnapshot();
   snap.seq = ++netSnapSeq;
@@ -9730,9 +9796,7 @@ function netHostTick(dt) {
 }
 function netGuestUpdate(dt, mw) {
   if (!S.player) return;
-  netLerpPlayer(S.player, dt);
-  netLerpPlayer(S.player2, dt);
-  updateCamera(dt, true);
+  if (netUseBinary && performance.now() - netLastSnapAt > 1500) { netUseBinary = false; netForceInput = true; }
   let mx = 0, my = 0;
   if (keys[KEYBINDS.moveLeft] || keys['arrowleft']) mx -= 1;
   if (keys[KEYBINDS.moveRight] || keys['arrowright']) mx += 1;
@@ -9741,27 +9805,45 @@ function netGuestUpdate(dt, mw) {
   if (MOBILE && touchMove.active) { mx = touchMove.x; my = touchMove.y; }
   const len = Math.hypot(mx, my);
   if (len > 1) { mx /= len; my /= len; }
+  netLerpPlayer(S.player, dt);
+  netLerpPlayer(S.player2, dt);
+  const p = S.player;
+  if (p.down <= 0) {
+    const sp = PLAYER_MAX_SPEED * 0.95;
+    p.vx = mx * sp; p.vy = my * sp;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (S.map) {
+      p.x = Math.max(p.r + 6, Math.min(S.map.w - p.r - 6, p.x));
+      p.y = Math.max(p.r + 6, Math.min(S.map.h - p.r - 6, p.y));
+      resolveCircleWalls(p);
+      resolveCircleBlocks(p, true);
+    }
+    p.angle = Math.atan2(mw.y - p.y, mw.x - p.x);
+  }
+  netLerpEntities(dt);
+  updateCamera(dt, true);
   netInputT -= dt;
   if (netInputT <= 0) {
     const shoot = MOBILE ? (S.threeFingerMode ? (!!touchFire.held || !!S.singleFireQueued) : (touchAim.active && touchAim.mag > 0.5)) : true;
     const now = performance.now();
     const last = netLastInput;
     const changed = Math.abs(mx - last.mx) > 0.04 || Math.abs(my - last.my) > 0.04 || shoot !== last.shoot || Math.hypot(mw.x - last.ax, mw.y - last.ay) > 18;
-    if (changed || now - last.t > 250) {
+    if (changed || netForceInput || now - last.t > 250) {
       netLastInput = { mx: mx, my: my, ax: mw.x, ay: mw.y, shoot: shoot, t: now };
-      mpSend({ type: 'relay', data: { k: 'input', mx, my, ax: mw.x, ay: mw.y, shoot, bin: netCanBinary() ? 1 : 0 } });
+      mpSend({ type: 'relay', data: { k: 'input', mx, my, ax: mw.x, ay: mw.y, shoot, bin: netUseBinary ? 1 : 0, mapAck: netMapAckPending } });
+      netForceInput = false;
       netInputT = 1 / netCfg().input;
     } else {
       netInputT = 0.05;
     }
   }
 }
-
-function applyNetMap(map) {
+function applyNetMap(map, mid) {
   if (netRole !== 'guest' || !map) return;
   S.map = map;
   try { buildMapMinimap(S.map); } catch (e) {}
   updateHUD();
+  if (mid) { netMapAckPending = mid; netForceInput = true; }
 }
 function netSetPlayerTarget(newP, oldP) {
   if (!newP || !oldP) return;
@@ -9771,7 +9853,7 @@ function netSetPlayerTarget(newP, oldP) {
 }
 function netLerpPlayer(p, dt) {
   if (!p || p._ix === undefined) return;
-  p._lt = Math.min(1, (p._lt || 0) + dt * 8);
+  p._lt = Math.min(1, (p._lt || 0) + dt * Math.max(6, (netRemoteSnapRate || 10) * 1.05));
   const t = p._lt;
   const e = t * t * (3 - 2 * t);
   p.x = p._ix + (p._tx - p._ix) * e;
@@ -9783,21 +9865,22 @@ function applyNetSnapshot(snap) {
     if (netLastSeq && snap.seq <= netLastSeq) return;
     netLastSeq = snap.seq;
   }
+  if (snap.rate) netRemoteSnapRate = snap.rate;
   const wasOver = S.over;
   netSetPlayerTarget(snap.players.guest, S.player);
   netSetPlayerTarget(snap.players.host, S.player2);
   S.player = snap.players.guest;
   S.player2 = snap.players.host;
   if (!S.player) return;
-  S.enemies = snap.enemies || [];
-  S.pBullets = snap.pBullets || [];
-  S.eBullets = snap.eBullets || [];
-  S.echoes = snap.echoes || [];
-  S.pets = snap.pets || [];
-  S.powerups = snap.powerups || [];
+  netPrepareList('enemies', snap.enemies);
+  netPrepareList('pBullets', snap.pBullets);
+  netPrepareList('eBullets', snap.eBullets);
+  netPrepareList('echoes', snap.echoes);
+  netPrepareList('pets', snap.pets);
+  netPrepareList('powerups', snap.powerups);
+  netPrepareList('shockwaves', snap.shockwaves);
+  netPrepareList('knives', snap.knives);
   S.blocks = snap.blocks || [];
-  S.shockwaves = snap.shockwaves || [];
-  S.knives = snap.knives || [];
   S.score = snap.score || 0;
   S.wave = snap.wave || 1;
   S.combo = snap.combo || 0;
