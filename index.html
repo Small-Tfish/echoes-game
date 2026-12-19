@@ -8796,8 +8796,12 @@ function showStart() {
       <button id="startBtn" data-action="start">单 人</button>
       <button id="startMulti" data-action="multiplayer">双 人</button>
       <div id="changelog" aria-label="更新日志">
-        <div class="clHead"><span>更新日志</span><span>v53</span></div>
+        <div class="clHead"><span>更新日志</span><span>v54</span></div>
         <div class="clList">
+          <div class="clItem">
+            <div class="clTop"><b>v54</b><span>2026-12-19</span></div>
+            <p>联机本质优化：Supabase 快照 gzip 二进制 ArrayBuffer、能力协商与 JSON 回退；地图独立事件且去 Canvas；room:{id}:game 主题；输入阈值/心跳；三档8/10/15Hz；快照序号与玩家插值。</p>
+          </div>
           <div class="clItem">
             <div class="clTop"><b>v53</b><span>2026-12-18</span></div>
             <p>地图模式关卡数字仅决定怪物总数，怪物随机混合；解除怪物区域限制与150上限，Boss计入总数；清关后下一关在地图/缩略图以金色亮起，进入后熄灭；同编号区域各自独立刷怪。</p>
@@ -8998,9 +9002,9 @@ let netMapResendT = 0;
 let netSentPeer = '';
 const NET_PROFILE_KEY = 'echoes_net_profile_v1';
 const NET_PROFILES = {
-  low: { label: '省流', snap: 6, input: 15, mapResend: 8, filter: true, range: 2000, pack: true },
-  balanced: { label: '均衡', snap: 8, input: 20, mapResend: 5, filter: false, range: 0, pack: true },
-  high: { label: '高质', snap: 10, input: 20, mapResend: 3, filter: false, range: 0, pack: false }
+  low: { label: '省流', snap: 8, input: 15, mapResend: 8, filter: true, range: 2000, pack: true },
+  balanced: { label: '均衡', snap: 10, input: 20, mapResend: 5, filter: false, range: 0, pack: true },
+  high: { label: '高质', snap: 15, input: 20, mapResend: 3, filter: false, range: 0, pack: false }
 };
 function loadNetProfile() {
   try {
@@ -9176,8 +9180,20 @@ function sbSend(obj) {
   if (t === 'name') { sbTrack(); return; }
   if (t === 'relay' && sbChannel) {
     const d = obj.data || {};
-    if (d.k === 'input' || d.k === 'snap') {
-      sbChannel.send({ type: 'broadcast', event: d.k, payload: d });
+    if (d.k === 'map') {
+      sbChannel.send({ type: 'broadcast', event: 'map', payload: { map: d.map } });
+    } else if (d.k === 'input') {
+      sbChannel.send({ type: 'broadcast', event: 'input', payload: d });
+    } else if (d.k === 'snap') {
+      if (S.guestInput && S.guestInput.bin && netCanBinary()) {
+        netCompressSnap(d.snap).then((buf) => {
+          if (sbChannel) sbChannel.send({ type: 'broadcast', event: 'snap', payload: buf });
+        }).catch(() => {
+          if (sbChannel) sbChannel.send({ type: 'broadcast', event: 'snap', payload: d });
+        });
+      } else {
+        sbChannel.send({ type: 'broadcast', event: 'snap', payload: d });
+      }
     }
   }
 }
@@ -9216,7 +9232,7 @@ async function sbJoinRoom(code) {
 function sbOpenChannel(code, isHost) {
   return new Promise((resolve) => {
     try {
-      sbChannel = sb.channel('echoes-room-' + code, {
+      sbChannel = sb.channel('room:' + code + ':game', {
         config: { presence: { key: mpId }, broadcast: { self: false } }
       });
       sbChannel.on('presence', { event: 'sync' }, () => sbPresenceSync());
@@ -9226,8 +9242,18 @@ function sbOpenChannel(code, isHost) {
       sbChannel.on('broadcast', { event: 'input' }, ({ payload }) => {
         mpHandle({ type: 'relay', data: { k: 'input', ...(payload || {}) } });
       });
-      sbChannel.on('broadcast', { event: 'snap' }, ({ payload }) => {
-        mpHandle({ type: 'relay', data: { k: 'snap', snap: payload && payload.snap } });
+      sbChannel.on('broadcast', { event: 'map' }, ({ payload }) => {
+        mpHandle({ type: 'relay', data: { k: 'map', map: payload && payload.map } });
+      });
+      sbChannel.on('broadcast', { event: 'snap' }, async ({ payload }) => {
+        let snap = null;
+        if (payload instanceof ArrayBuffer || ArrayBuffer.isView(payload)) {
+          if (!netCanBinary()) return;
+          try { snap = await netDecompressSnap(payload); } catch (e) { return; }
+        } else {
+          snap = payload && payload.snap;
+        }
+        if (snap) mpHandle({ type: 'relay', data: { k: 'snap', snap: snap } });
       });
       sbChannel.subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
@@ -9377,7 +9403,9 @@ function mpHandle(msg) {
   }
   if (msg.type === 'relay') {
     const data = msg.data || {};
-    if (data.k === 'input' && netRole === 'host') {
+    if (data.k === 'map' && netRole === 'guest') {
+      applyNetMap(data.map);
+    } else if (data.k === 'input' && netRole === 'host') {
       S.guestInput = data;
     } else if (data.k === 'snap' && netRole === 'guest') {
       applyNetSnapshot(data.snap);
@@ -9419,7 +9447,7 @@ function showMultiplayer() {
       <h2>多人房间</h2>
       <p class="mpSub">${subText}</p>
       ${nameRow}
-      <div class="mpHint">联机性能：省流=6Hz快照+附近实体+地图按需发送；均衡=8Hz；高质=10Hz。</div>
+      <div class="mpHint">联机性能：省流=8Hz快照+附近实体+地图按需发送；均衡=10Hz；高质=15Hz。</div>
       <div id="mpBody"></div>
       <div class="mpStatus" id="mpStatus"></div>
       <div class="mpActions"><button data-action="guestToggle" class="secondary">${guestMode ? '房主模式' : '访客快速加入'}</button><button data-action="netProfile" class="secondary">联机性能：${netProfileLabel()}</button>${forceLan ? '<button data-action="lanOff" class="secondary">在线模式</button>' : ''}<button data-action="mpBack" class="secondary">返回开始界面</button></div>
@@ -9510,7 +9538,7 @@ function mpStartMultiplayer(msg) {
   S.roomRole = mpRoomRole;
   S.netRole = netRole;
   S.netPeerId = netPeerId;
-  netSnapT = 0; netInputT = 0; netSentMap = null; netSentPeer = ''; netMapResendT = 0;
+  netSnapT = 0; netInputT = 0; netSentMap = null; netSentPeer = ''; netMapResendT = 0; netSnapSeq = 0; netLastSeq = 0; netLastInput = { mx: 0, my: 0, ax: 0, ay: 0, shoot: false, t: 0 };
   if (netRole === 'host' && netPeerId) spawnGuestPlayer();
   if (mpPendingAI) spawnAiMate();
   lastTs = 0; currentUI = 'playing';
@@ -9602,6 +9630,22 @@ function updateGuestPlayer(dt) {
   }
 }
 
+function netCanBinary() {
+  return typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined' && typeof Blob !== 'undefined' && typeof Response !== 'undefined';
+}
+function netCompressSnap(snap) {
+  const bytes = new TextEncoder().encode(JSON.stringify(snap));
+  const cs = new CompressionStream('gzip');
+  const stream = new Blob([bytes]).stream().pipeThrough(cs);
+  return new Response(stream).arrayBuffer();
+}
+async function netDecompressSnap(buf) {
+  if (ArrayBuffer.isView(buf)) buf = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+  const ds = new DecompressionStream('gzip');
+  const stream = new Blob([buf]).stream().pipeThrough(ds);
+  const text = await new Response(stream).text();
+  return JSON.parse(text);
+}
 function netSerializeMap(map) {
   if (!map) return null;
   return {
@@ -9647,7 +9691,6 @@ function makeNetSnapshot(includeMap) {
     banner: S.banner, gameTime: S.gameTime, over: S.over, running: S.running, craftStation: S.craftStation,
     rapidStacks: S.rapidStacks, spreadStacks: S.spreadStacks
   };
-  if (includeMap) snap.map = netSerializeMap(S.map);
   if (cfg.filter) {
     const ref = S.player2 || S.player;
     snap.enemies = netFilterList(S.enemies, ref, cfg.range);
@@ -9677,12 +9720,18 @@ function netHostTick(dt) {
   const mapChanged = S.map !== netSentMap;
   const peerChanged = netPeerId !== netSentPeer;
   const includeMap = mapChanged || peerChanged || netMapResendT <= 0;
-  const snap = makeNetSnapshot(includeMap);
-  if (includeMap) { netSentMap = S.map; netSentPeer = netPeerId; netMapResendT = cfg.mapResend; }
+  if (includeMap) {
+    mpSend({ type: 'relay', data: { k: 'map', map: netSerializeMap(S.map) } });
+    netSentMap = S.map; netSentPeer = netPeerId; netMapResendT = cfg.mapResend;
+  }
+  const snap = makeNetSnapshot();
+  snap.seq = ++netSnapSeq;
   mpSend({ type: 'relay', data: { k: 'snap', snap: snap } });
 }
 function netGuestUpdate(dt, mw) {
   if (!S.player) return;
+  netLerpPlayer(S.player, dt);
+  netLerpPlayer(S.player2, dt);
   updateCamera(dt, true);
   let mx = 0, my = 0;
   if (keys[KEYBINDS.moveLeft] || keys['arrowleft']) mx -= 1;
@@ -9694,19 +9743,49 @@ function netGuestUpdate(dt, mw) {
   if (len > 1) { mx /= len; my /= len; }
   netInputT -= dt;
   if (netInputT <= 0) {
-    netInputT = 1 / netCfg().input;
     const shoot = MOBILE ? (S.threeFingerMode ? (!!touchFire.held || !!S.singleFireQueued) : (touchAim.active && touchAim.mag > 0.5)) : true;
-    mpSend({ type: 'relay', data: { k: 'input', mx, my, ax: mw.x, ay: mw.y, shoot } });
+    const now = performance.now();
+    const last = netLastInput;
+    const changed = Math.abs(mx - last.mx) > 0.04 || Math.abs(my - last.my) > 0.04 || shoot !== last.shoot || Math.hypot(mw.x - last.ax, mw.y - last.ay) > 18;
+    if (changed || now - last.t > 250) {
+      netLastInput = { mx: mx, my: my, ax: mw.x, ay: mw.y, shoot: shoot, t: now };
+      mpSend({ type: 'relay', data: { k: 'input', mx, my, ax: mw.x, ay: mw.y, shoot, bin: netCanBinary() ? 1 : 0 } });
+      netInputT = 1 / netCfg().input;
+    } else {
+      netInputT = 0.05;
+    }
   }
 }
 
+function applyNetMap(map) {
+  if (netRole !== 'guest' || !map) return;
+  S.map = map;
+  try { buildMapMinimap(S.map); } catch (e) {}
+  updateHUD();
+}
+function netSetPlayerTarget(newP, oldP) {
+  if (!newP || !oldP) return;
+  newP._ix = oldP.x; newP._iy = oldP.y;
+  newP._tx = newP.x; newP._ty = newP.y;
+  newP._lt = 0;
+}
+function netLerpPlayer(p, dt) {
+  if (!p || p._ix === undefined) return;
+  p._lt = Math.min(1, (p._lt || 0) + dt * 8);
+  const t = p._lt;
+  const e = t * t * (3 - 2 * t);
+  p.x = p._ix + (p._tx - p._ix) * e;
+  p.y = p._iy + (p._ty - p._iy) * e;
+}
 function applyNetSnapshot(snap) {
   if (netRole !== 'guest' || !snap || !snap.players) return;
-  const wasOver = S.over;
-  if (snap.map) {
-    S.map = snap.map;
-    try { if (!S.map.mm || !S.map.mm.width) buildMapMinimap(S.map); } catch (e) {}
+  if (snap.seq !== undefined) {
+    if (netLastSeq && snap.seq <= netLastSeq) return;
+    netLastSeq = snap.seq;
   }
+  const wasOver = S.over;
+  netSetPlayerTarget(snap.players.guest, S.player);
+  netSetPlayerTarget(snap.players.host, S.player2);
   S.player = snap.players.guest;
   S.player2 = snap.players.host;
   if (!S.player) return;
