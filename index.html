@@ -593,6 +593,14 @@ body.three-finger #joyAim .joySmall{display:none}
   .warVictoryGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0;font-size:10px;color:rgba(215,235,255,.75)}
   .warVictoryGrid span{padding:4px 6px;border:1px solid rgba(255,209,102,.16);border-radius:6px;background:rgba(30,24,9,.28)}
 
+  .warNationRow{display:flex;gap:8px;margin:8px 0}
+  .warNationCard{flex:1;padding:10px 12px;border:1px solid rgba(130,170,240,.22);border-radius:8px;background:rgba(8,14,24,.5);display:flex;flex-direction:column;gap:4px}
+  .warNationCard b{font-size:12px;color:#e8f4ff}
+  .warNationCard span{font-size:9px;color:rgba(170,200,230,.55)}
+  .warNationCard.player{border-color:rgba(126,249,208,.32)}
+  .warNationCard.rival{border-color:rgba(255,92,108,.38);background:rgba(45,14,22,.35)}
+  .warRivalTag{color:#ff9aa8}
+
 </style>
 </head>
 <body>
@@ -9002,8 +9010,12 @@ function showStart() {
       <button id="startMulti" data-action="multiplayer">双 人</button>
       <button id="startWar" data-action="war">战 棋</button>
       <div id="changelog" aria-label="更新日志">
-        <div class="clHead"><span>更新日志</span><span>v79</span></div>
+        <div class="clHead"><span>更新日志</span><span>v80</span></div>
         <div class="clList">
+          <div class="clItem">
+            <div class="clTop"><b>v80</b><span>2026-12-29</span></div>
+            <p>双雄争霸：玩家左上、玩家AI赤焰国右下各一国；AI每2日扩张/整备，随机选择边境目标，优先王城/弱城/玩家城；AI可占领中立与玩家城市，控制36城即胜利；顶部敌国城数，AI胜利结算。</p>
+          </div>
           <div class="clItem">
             <div class="clTop"><b>v79</b><span>2026-12-29</span></div>
             <p>密谋处置：调查/镇压/赦免，每城每日一次；驻军压制密谋并提高守城强度。</p>
@@ -10827,6 +10839,7 @@ function warGenerateRoster(campaign, city) {
 }
 
 function warCreateCampaign(corner, seed) {
+  corner = 'nw';
   const campaignSeed = (seed === undefined ? ((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0) : seed) >>> 0;
   const gen = warGenerateCities(campaignSeed, corner);
   const campaign = {
@@ -10853,8 +10866,14 @@ function warCreateCampaign(corner, seed) {
     c.rosterIds = roster.map(a => a.id);
   }
   const home = campaign.cities[campaign.player.homeCityId];
+  campaign.player.controlled = [home.id];
+  campaign.player.allied = [];
+  home.control = 'player'; home.state = 'controlled'; home.governorId = 'player'; home.lordId = '';
   campaign.player.x = home.grid.col * 6000 + 3000;
   campaign.player.y = home.grid.row * 6000 + 3000 + 2900;
+  try { if (typeof warEnsureRival === 'function') warEnsureRival(campaign); } catch (e) {}
+  const rivalHome = campaign.rival ? campaign.cities[campaign.rival.homeCityId] : null;
+  if (rivalHome) { rivalHome.state = 'controlled'; if (campaign.player.known.indexOf(rivalHome.id) < 0) campaign.player.known.push(rivalHome.id); }
   try { warEnsureCityTerrain(campaign); warEnsureWorldNodes(campaign); warEnsureWorldRoads(campaign); warUpdateCityWeather(campaign); } catch (e) {}
   campaign.logs.push({ day: 1, text: '战役开始：' + home.name + '外的营地。' });
   return campaign;
@@ -10877,7 +10896,7 @@ function warLoadCampaign() {
     let needWeather = false;
     for (const city of Object.values(c.cities)) if (!city.weather) { needWeather = true; break; }
     if (needWeather && typeof warUpdateCityWeather === 'function') warUpdateCityWeather(c);
-    try { if (typeof warEnsureCityTerrain === 'function') warEnsureCityTerrain(c); if (typeof warEnsureWorldNodes === 'function') warEnsureWorldNodes(c); if (typeof warEnsureWorldRoads === 'function') warEnsureWorldRoads(c); } catch (e) {}
+    try { if (typeof warEnsureCityTerrain === 'function') warEnsureCityTerrain(c); if (typeof warEnsureWorldNodes === 'function') warEnsureWorldNodes(c); if (typeof warEnsureWorldRoads === 'function') warEnsureWorldRoads(c); if (typeof warEnsureRival === 'function') warEnsureRival(c); } catch (e) {}
     if (c.player.currentNodeId === undefined) c.player.currentNodeId = '';
     if (!c.record) c.record = { battles: 0, battlesWon: 0, battlesLost: 0, assaults: 0, assaultsWon: 0, assaultsLost: 0, negotiations: 0, negotiationsWon: 0, oaths: 0, requestsAccepted: 0, requestsDeclined: 0, nodesExplored: 0, travelEvents: 0, buildingsBuilt: 0, citiesTaken: 0, citiesAllied: 0, civiliansLost: 0, plotsInvestigated: 0, plotsRepressed: 0, plotsPardoned: 0 };
     for (const city of Object.values(c.cities)) { if (city.garrison === undefined) city.garrison = 18 + (city.tier || 1) * 3; if (city.buildDay === undefined) city.buildDay = 0; if (city.pacifyDay === undefined) city.pacifyDay = 0; if (city.conspiracyKnown === undefined) city.conspiracyKnown = false; }
@@ -11898,6 +11917,7 @@ function warBattleEnd(win, reason) {
     city.battle.active = false;
     if (p.controlled.indexOf(city.id) < 0) p.controlled.push(city.id);
     const aiIndex = p.allied.indexOf(city.id); if (aiIndex >= 0) p.allied.splice(aiIndex, 1);
+    if (typeof warRivalRemoveCity === 'function') warRivalRemoveCity(warCampaign, city.id);
     city.stats.defense = Math.max(8, Math.round(city.stats.defense * 0.6));
     city.stats.morale = Math.max(12, Math.round(city.stats.morale - 16));
     city.stats.panic = Math.min(100, city.stats.panic + 8);
@@ -12156,6 +12176,7 @@ function warOathPlayer(campaign, city, ai) {
     if (ai.role === 'lord') {
       city.control = 'allied'; city.state = 'allied';
       if (p.allied.indexOf(city.id) < 0) p.allied.push(city.id);
+      if (typeof warRivalRemoveCity === 'function') warRivalRemoveCity(campaign, city.id);
       const ci = p.controlled.indexOf(city.id); if (ci >= 0) p.controlled.splice(ci, 1);
     }
     warLegitimacy(campaign);
@@ -12294,6 +12315,8 @@ function warStrategicTick(campaign) {
     if (city.stats.morale < 5) city.stats.morale = 5;
     if (city.state !== 'unscouted' && campaign.time.day > 1) warMaybeCreateRequest(campaign, city);
   }
+  const rivalNote = warRivalAI(campaign);
+  if (rivalNote) notes.push(rivalNote);
   warDecayBiases(campaign);
   warLegitimacy(campaign);
   campaign.logs.push({ day: campaign.time.day, text: '第' + campaign.time.day + '日：' + (notes.length ? notes.join(' ') : '各国度过了平静的一日。') });
@@ -12669,6 +12692,179 @@ function warPlotAction(campaign, city, action) {
 }
 
 // ============================================================
+//  WAR MODE: RIVAL NATION AI
+// ============================================================
+function warEnsureRival(campaign) {
+  if (!campaign || !campaign.cities) return;
+  if (!campaign.rival) {
+    let home = campaign.cities['city_5_5'];
+    if (!home || home.control === 'player' || home.control === 'allied') {
+      const candidates = Object.values(campaign.cities).filter(c => c.control === 'enemy');
+      candidates.sort((a, b) => {
+        const da = Math.hypot(a.grid.col - 5, a.grid.row - 5);
+        const db = Math.hypot(b.grid.col - 5, b.grid.row - 5);
+        return da - db;
+      });
+      home = candidates[0] || null;
+    }
+    if (!home) return;
+    home.control = 'rival'; home.state = 'controlled'; home.governorId = 'rival';
+    const lord = warLord(campaign, home);
+    campaign.rival = {
+      id: 'rival', name: '赤焰国', homeCityId: home.id, controlled: [home.id],
+      supplies: 12, rulerName: lord ? lord.name : '赤焰之主',
+      lastAction: '赤焰国在东南立国。', victory: false, victoryDay: 0, active: true,
+      aggression: 0.75, actionInterval: 2, lastActionDay: 0, history: []
+    };
+    if (campaign.player && campaign.player.known.indexOf(home.id) < 0) campaign.player.known.push(home.id);
+  } else {
+    const r = campaign.rival;
+    if (!r.name) r.name = '赤焰国';
+    if (!r.controlled) r.controlled = [];
+    if (r.supplies === undefined) r.supplies = 12;
+    if (r.aggression === undefined) r.aggression = 0.75;
+    if (r.history === undefined) r.history = [];
+    if (r.victory === undefined) r.victory = false;
+    if (r.victoryDay === undefined) r.victoryDay = 0;
+    if (r.active === undefined) r.active = true;
+    if (r.actionInterval === undefined) r.actionInterval = 2;
+    if (r.lastActionDay === undefined) r.lastActionDay = 0;
+    r.controlled = r.controlled.filter(id => campaign.cities[id] && campaign.cities[id].control === 'rival');
+    if (!r.controlled.length) r.active = false;
+    if (r.controlled.length && campaign.cities[r.homeCityId] && campaign.cities[r.homeCityId].control !== 'rival') {
+      r.homeCityId = r.controlled[0];
+    }
+  }
+}
+function warRivalRemoveCity(campaign, cityId) {
+  if (!campaign || !campaign.rival) return;
+  const r = campaign.rival;
+  const i = r.controlled.indexOf(cityId);
+  if (i >= 0) r.controlled.splice(i, 1);
+  if (!r.controlled.length) r.active = false;
+  if (r.homeCityId === cityId && r.controlled.length) r.homeCityId = r.controlled[0];
+}
+function warRivalCapture(campaign, city, note) {
+  if (!campaign || !campaign.rival || !city) return false;
+  const p = campaign.player, r = campaign.rival;
+  if (city.control === 'player') {
+    const ci = p.controlled.indexOf(city.id); if (ci >= 0) p.controlled.splice(ci, 1);
+  } else if (city.control === 'allied') {
+    const ai = p.allied.indexOf(city.id); if (ai >= 0) p.allied.splice(ai, 1);
+  }
+  if (city.control === 'player' || city.control === 'allied') {
+    if (p.currentCityId === city.id) {
+      const safe = warRecallCity(campaign, city);
+      if (safe) { p.currentCityId = safe.id; p.currentNodeId = ''; const sc = warCityCenter(safe); p.x = sc.x; p.y = sc.y; }
+    }
+  }
+  city.control = 'rival'; city.state = 'controlled'; city.governorId = 'rival';
+  city.battle.active = false; city.battle.coreTaken = false;
+  city.stats.defense = Math.max(10, Math.round(city.stats.defense * 0.7));
+  city.stats.morale = Math.max(12, Math.round(city.stats.morale - 8));
+  city.stats.panic = Math.min(100, city.stats.panic + 5);
+  city.garrison = Math.max(12, Math.round((city.garrison || 0) * 0.75 + 8));
+  if (r.controlled.indexOf(city.id) < 0) r.controlled.push(city.id);
+  r.supplies = Math.min(100, (r.supplies || 0) + 1);
+  r.lastAction = (note || '赤焰国占领了 ' + city.name) + '。';
+  r.history.push({ day: campaign.time.day, text: r.lastAction });
+  if (r.history.length > 30) r.history.shift();
+  campaign.logs.push({ day: campaign.time.day, text: r.name + '占领 ' + city.name + '。' });
+  if (campaign.logs.length > 200) campaign.logs.shift();
+  if (r.controlled.length >= 36) {
+    r.victory = true; r.victoryDay = campaign.time.day; r.active = true;
+    r.lastAction = '赤焰国一统三十六城！';
+    campaign.logs.push({ day: campaign.time.day, text: r.lastAction });
+  }
+  return true;
+}
+function warRivalFrontier(campaign) {
+  const r = campaign.rival;
+  if (!r) return [];
+  const rivalSet = {};
+  for (const id of r.controlled) rivalSet[id] = true;
+  const seen = {};
+  const list = [];
+  for (const edge of (campaign.roads || [])) {
+    const a = campaign.cities[edge.a], b = campaign.cities[edge.b];
+    if (!a || !b) continue;
+    if (rivalSet[a.id] && !rivalSet[b.id] && !seen[b.id]) { seen[b.id] = true; list.push(b); }
+    if (rivalSet[b.id] && !rivalSet[a.id] && !seen[a.id]) { seen[a.id] = true; list.push(a); }
+  }
+  return list;
+}
+function warRivalChooseTarget(campaign) {
+  const r = campaign.rival, p = campaign.player;
+  const frontier = warRivalFrontier(campaign);
+  if (!frontier.length) return null;
+  const rivalSize = r.controlled.length;
+  const playerSize = p.controlled.length + p.allied.length;
+  let best = null, bestScore = -Infinity;
+  for (const city of frontier) {
+    const defense = city.stats.defense * 0.5 + city.stats.morale * 0.2 + city.stats.military * 0.2 + (city.garrison || 0) * 0.12 + city.tier * 3;
+    let score = 90 / (35 + defense);
+    score *= 1 + city.tier * 0.16;
+    if (city.isKing) score *= 1.8;
+    if (city.control === 'player') score *= 1.22;
+    else if (city.control === 'allied') score *= 1.05;
+    if (city.type === 'royal' || city.type === 'fortress') score *= 1.2;
+    if (city.stats.food < 20) score *= 0.8;
+    if (rivalSize > playerSize + 8) score *= city.control === 'player' ? 1.35 : 0.85;
+    if (rivalSize >= 30) score *= city.control === 'player' ? 1.6 : 1.0;
+    score *= 0.62 + Math.random() * 0.78;
+    if (score > bestScore) { bestScore = score; best = city; }
+  }
+  if (!best) return null;
+  if (Math.random() < 0.14) return frontier[Math.floor(Math.random() * frontier.length)];
+  return best;
+}
+function warRivalAI(campaign) {
+  warEnsureRival(campaign);
+  const r = campaign.rival;
+  if (!r || !r.active || r.victory) return null;
+  const actionDay = campaign.time.day;
+  if (r.lastActionDay && actionDay - r.lastActionDay < (r.actionInterval || 2)) return null;
+  r.controlled = r.controlled.filter(id => campaign.cities[id] && campaign.cities[id].control === 'rival');
+  if (!r.controlled.length) { r.active = false; return null; }
+  const rivalCities = r.controlled.map(id => campaign.cities[id]).filter(Boolean);
+  const target = warRivalChooseTarget(campaign);
+  if (!target || Math.random() < 0.22) {
+    const city = rivalCities.sort((a, b) => (a.stats.defense + (a.garrison || 0) * 0.6) - (b.stats.defense + (b.garrison || 0) * 0.6))[0];
+    if (city) {
+      city.stats.defense = warClamp(city.stats.defense + 4, 0, 100);
+      city.stats.food = warClamp(city.stats.food + 3, 0, 100);
+      city.garrison = warClamp((city.garrison || 0) + 5, 0, 100);
+      r.supplies = Math.min(100, (r.supplies || 0) + 2);
+      r.lastActionDay = actionDay;
+      r.lastAction = r.name + '在 ' + city.name + '整备城防与驻军。';
+      r.history.push({ day: campaign.time.day, text: r.lastAction });
+      if (r.history.length > 30) r.history.shift();
+      return r.lastAction;
+    }
+    return null;
+  }
+  const powerBase = 46 + r.controlled.length * 4.2 + (r.supplies || 0) * 1.0;
+  const power = powerBase + Math.random() * 18;
+  const defense = target.stats.defense * 0.5 + target.stats.morale * 0.2 + target.stats.military * 0.2 + (target.garrison || 0) * 0.12 + target.tier * 3 + (target.control === 'player' ? 6 : 0);
+  const chance = warClamp(48 + (power - defense) * 0.9, 10, 92);
+  const roll = Math.random() * 100;
+  if (roll <= chance) {
+    const origin = campaign.cities[r.controlled[0]];
+    warRivalCapture(campaign, target, r.name + '从 ' + (origin ? origin.name : '边境') + '进攻 ' + target.name);
+    r.lastActionDay = actionDay;
+    return r.lastAction || ('赤焰国占领了 ' + target.name);
+  }
+  target.stats.defense = Math.max(6, target.stats.defense - 3);
+  target.stats.morale = Math.max(8, target.stats.morale - 2);
+  r.supplies = Math.max(0, (r.supplies || 0) - 1);
+  r.lastActionDay = actionDay;
+  r.lastAction = r.name + '进攻 ' + target.name + ' 失败，守军暂时稳住。';
+  r.history.push({ day: campaign.time.day, text: r.lastAction });
+  if (r.history.length > 30) r.history.shift();
+  return r.lastAction;
+}
+
+// ============================================================
 //  WAR MODE UI / STRATEGIC CAMPAIGN
 // ============================================================
 let warCampaign = null;
@@ -12701,7 +12897,10 @@ function warCloseToStart() {
   showStart();
 }
 function warCornerButtonsHTML() {
-  return ['nw', 'ne', 'sw', 'se'].map(c => `<button class="warCornerBtn ${warUI.corner === c ? 'on' : ''}" data-action="warCorner" data-corner="${c}"><b>${WAR_CORNER_LABEL[c]}</b><span>${c === 'nw' ? '起点城池1阶' : '起点城池1阶'}</span></button>`).join('');
+  return `<div class="warNationRow">
+    <div class="warNationCard player"><b>玩家 · 苍原</b><span>左上角起兵 · 一国</span></div>
+    <div class="warNationCard rival"><b>玩家AI · 赤焰国</b><span>右下角起兵 · 一国</span></div>
+  </div>`;
 }
 function showWarMenu() {
   S.running = false;
@@ -12721,7 +12920,7 @@ function showWarMenu() {
         <div class="warTopRight"><button class="warBtn" data-action="warExit">返回开始</button></div>
       </div>
       <div class="warIntro">
-        <p>你只操控一座炮塔，但要统御三十六城。<br>世界 36000×36000，6×6 城池；每城 10～100 名有身份、人格与记忆的城中人。</p>
+        <p>你只操控一座炮塔，但要统御三十六城。<br>玩家在左上起兵，玩家AI「赤焰国」在右下起兵；你们各占一国，争夺中间三十六城。</p>
         <p class="warSub">首版说明：实时城战与战略推演同步实现中；本页已可用 36 城生成、情报、AI 权重实验室、城政与城池攻防推演。</p>
       </div>
       ${hasSave ? `<div class="warSaveBox">
@@ -12730,7 +12929,7 @@ function showWarMenu() {
         <button class="warBtn" data-action="warDelete">删除存档</button>
       </div>` : ''}
       <div class="warNewBox">
-        <div class="warSectionTitle">${hasSave ? '开启新战役（会覆盖现有存档）' : '选择故乡角落'}</div>
+        <div class="warSectionTitle">${hasSave ? '开启新战役（会覆盖现有存档）' : '双雄争霸：玩家左上，玩家AI右下'}</div>
         <div class="warCornerRow">${warCornerButtonsHTML()}</div>
         <button class="warPrimary" data-action="warNew">${hasSave ? '覆盖并开始新战役' : '开始战役'}</button>
       </div>
@@ -12794,7 +12993,7 @@ function warDrawStrategicMap(selectedId) {
     const p = warNodePos(city);
     const tierColor = WAR_TIER_COLOR[city.tier] || '#8fb8ff';
     const known = city.state !== 'unscouted';
-    const controlled = city.control === 'player' || city.control === 'allied';
+    const controlled = city.control === 'player' || city.control === 'allied' || city.control === 'rival';
     const r = 7 + city.tier * 1.25;
     if (city.id === warCampaign.player.homeCityId) {
       g.strokeStyle = '#7ef9d0'; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, r + 9, 0, 7); g.stroke();
@@ -12805,9 +13004,9 @@ function warDrawStrategicMap(selectedId) {
       g.fillStyle = '#ffe3a0'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.fillText('你', p.x, p.y - r - 10);
     }
     g.beginPath(); g.arc(p.x, p.y, r, 0, 7);
-    g.fillStyle = city.control === 'player' ? '#7ef9d0' : (city.control === 'allied' ? '#5fb8ff' : (known ? tierColor : '#1e2b3a'));
+    g.fillStyle = city.control === 'player' ? '#7ef9d0' : (city.control === 'allied' ? '#5fb8ff' : (city.control === 'rival' ? '#ff5c6c' : (known ? tierColor : '#1e2b3a')));
     g.globalAlpha = known ? 1 : 0.7; g.fill(); g.globalAlpha = 1;
-    g.strokeStyle = controlled ? '#e8fff4' : 'rgba(200,230,255,.45)'; g.lineWidth = city.isKing ? 3 : 1.5; g.stroke();
+    g.strokeStyle = city.control === 'rival' ? '#ffb3b3' : (controlled ? '#e8fff4' : 'rgba(200,230,255,.45)'); g.lineWidth = city.isKing ? 3 : 1.5; g.stroke();
     if (city.isKing) { g.fillStyle = '#ffd166'; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.fillText('♛', p.x, p.y - r - 4); }
     g.fillStyle = known ? 'rgba(225,242,255,.88)' : 'rgba(170,200,230,.45)';
     g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
@@ -12842,6 +13041,7 @@ function warDrawStrategicMap(selectedId) {
 }
 function warCityStateLabel(city) {
   if (city.control === 'player') return '已占领';
+  if (city.control === 'rival') return '赤焰占领';
   if (city.control === 'allied') return '已归附';
   if (city.state === 'controlled') return '已控制';
   if (city.state === 'scouted') return '已侦察';
@@ -12906,7 +13106,7 @@ function warCityPanelHTML(city) {
       <div><div class="warKicker">CITY ${city.id.replace('city_', '')} · 第${city.tier}阶</div><div class="warCityName">${city.name} ${city.isKing ? '♛' : ''}</div></div>
       <div class="warBadge ${ctrl === 'player' ? 'on' : (ctrl === 'allied' ? 'ally' : '')}">${warCityStateLabel(city)}</div>
     </div>
-    <div class="warTags"><span>${warCityTypeName(city.type)}</span><span>${warLayoutLabel(warCityLayout(city).id)}</span><span>${warSpecialGateLabel(city.type)}</span><span>${warWeatherName(city.weather)}</span><span>${warTerrainName(city.terrain)}</span><span>人口 ${city.stats.population}</span><span>${city.control === 'enemy' ? '敌对' : city.control === 'player' ? '自治领' : '同盟'}</span><span>${atCity ? '所在' : '他处'}</span></div>
+    <div class="warTags"><span>${warCityTypeName(city.type)}</span><span>${warLayoutLabel(warCityLayout(city).id)}</span><span>${warSpecialGateLabel(city.type)}</span><span>${warWeatherName(city.weather)}</span><span>${warTerrainName(city.terrain)}</span><span>人口 ${city.stats.population}</span><span>${city.control === 'enemy' ? '敌对' : city.control === 'rival' ? '赤焰敌国' : city.control === 'player' ? '自治领' : '同盟'}</span><span>${atCity ? '所在' : '他处'}</span></div>
     <div class="warLordBox">
       <div class="warLordName">城主 · ${lord ? lord.name : '未知'}${lord && !lord.alive ? '（已倒下）' : ''}${ctrl === 'player' ? ' · 总督：你' : ''}</div>
       <div class="warLordMeta">${lord ? (warPersonaName(lord.persona) + ' · ' + warRoleName(lord.role)) : '情报不足'}</div>
@@ -12938,7 +13138,7 @@ function warCityPanelHTML(city) {
       ${canScout ? `<button class="warBtn" data-action="warScout">派出斥候</button>` : ''}
       <button class="warBtn" data-action="warRoster">城中人物</button>
       ${warTravelButtonsHTML(city)}
-      ${ctrl === 'enemy' ? `<button class="warBtn" data-action="warGift">赐粮（-1）</button>
+      ${(ctrl === 'enemy' || ctrl === 'rival') ? `<button class="warBtn" data-action="warGift">赐粮（-1）</button>
         ${atCity ? `<button class="warPrimary danger" data-action="warEnterBattle">进入城池·实时战</button>
         <button class="warBtn" data-action="warAssault">快速推演强攻</button>` : ''}
         <button class="warPrimary" data-action="warNegotiate">招降城主</button>` : ''}
@@ -13042,6 +13242,7 @@ function renderWarHub() {
   const p = warCampaign.player;
   const currentCity = warCampaign.cities[p.currentCityId];
   const currentNode = warCurrentNode(warCampaign);
+  const rivalNation = warCampaign.rival;
   const currentPlaceName = currentCity ? currentCity.name : (currentNode ? currentNode.name : '行路中');
   const controlled = p.controlled.length, allied = p.allied.length;
   const total = controlled + allied;
@@ -13055,7 +13256,7 @@ function renderWarHub() {
         </div>
         <div class="warTopStats">
           ${warCampaign.victory ? '<span class="warOathTag">已一统</span>' : ''}<span>所在 ${currentPlaceName}</span><span>城 ${total}/36</span><span>已占 ${controlled}</span><span>归附 ${allied}</span>
-          <span>粮草 ${p.supplies}</span><span>正统 ${warLegitimacy(warCampaign)}</span><span>${p.fastTravelUnlocked ? '快速行军已解锁' : '快速行军未解锁'}</span>
+          <span>粮草 ${p.supplies}</span><span>正统 ${warLegitimacy(warCampaign)}</span><span>${p.fastTravelUnlocked ? '快速行军已解锁' : '快速行军未解锁'}</span>${rivalNation ? `<span class="warRivalTag">敌国 ${rivalNation.name} ${rivalNation.controlled.length} 城</span>` : ''}
         </div>
         <div class="warTopRight">
           ${!warCampaign.victory && warCanDeclareVictory(warCampaign) ? '<button class="warPrimary" data-action="warDeclareVictory">宣告一统</button>' : ''}
@@ -13116,7 +13317,7 @@ function renderWarHub() {
 }
 function warStartNewCampaign() {
   const old = warCampaign;
-  warCampaign = warCreateCampaign(warUI.corner);
+  warCampaign = warCreateCampaign('nw');
   warUI.selectedCityId = warCampaign.player.homeCityId;
   warUI.selectedAIId = '';
   warUI.tab = 'city';
@@ -13155,6 +13356,7 @@ function warHandleTravelChoice(index) {
     warUI.message = r.text || '行军完成。';
     warPushLog(warUI.message);
     warSaveCampaign(warCampaign);
+    if (warCheckRivalVictory()) return;
     warUI.mode = 'hub';
     renderWarHub();
   } else {
@@ -13173,6 +13375,8 @@ function warContinueCampaign() {
   if (warCampaign.pendingTravel) {
     warUI.selectedCityId = warCampaign.pendingTravel.toId;
     showWarTravelEvent();
+  } else if (warCampaign.rival && warCampaign.rival.victory) {
+    showWarRivalVictory();
   } else renderWarHub();
 }
 function warDoSave() {
@@ -13228,6 +13432,7 @@ function warNegotiateSelected() {
     city.state = 'allied';
     warRecord(warCampaign, 'negotiationsWon'); warRecord(warCampaign, 'citiesAllied');
     if (warCampaign.player.allied.indexOf(city.id) < 0) warCampaign.player.allied.push(city.id);
+    if (typeof warRivalRemoveCity === 'function') warRivalRemoveCity(warCampaign, city.id);
     city.lordId = lord.id;
     lord.bias.OATH = warClamp((lord.bias.OATH || 1) * 1.2, 0.05, 8);
     warUI.message = '招降成功！' + city.name + '归附（判定 ' + chance.toFixed(0) + '，掷出 ' + roll.toFixed(0) + '）。';
@@ -13261,6 +13466,7 @@ function warAssaultSelected() {
     city.control = 'player'; city.state = 'controlled';
     if (p.controlled.indexOf(city.id) < 0) p.controlled.push(city.id);
     const ai = p.allied.indexOf(city.id); if (ai >= 0) p.allied.splice(ai, 1);
+    if (typeof warRivalRemoveCity === 'function') warRivalRemoveCity(warCampaign, city.id);
     city.battle.coreTaken = true;
     city.stats.defense = Math.max(10, city.stats.defense * 0.55);
     city.stats.morale = Math.max(15, city.stats.morale - 15);
@@ -13396,7 +13602,39 @@ function warHandleTravel(mode, fast) {
   } else {
     warUI.message = r.reason || '无法行军';
   }
+  if (warCheckRivalVictory()) return;
   renderWarHub();
+}
+function warCityNameById(campaign, cityId) {
+  return campaign && campaign.cities && campaign.cities[cityId] ? campaign.cities[cityId].name : '未知';
+}
+function showWarRivalVictory() {
+  if (!warCampaign || !warCampaign.rival) return;
+  const r = warCampaign.rival;
+  warOverlayMode(); currentUI = 'war'; warUI.mode = 'rivalVictory';
+  overlay.innerHTML = `
+    <div class="warWrap warResultWrap">
+      <div class="warResultCard lose">
+        <div class="warKicker">DAY ${r.victoryDay} · RIVAL UNIFICATION</div>
+        <div class="warResultTitle">赤 焰 一 统</div>
+        <div class="warResultCity">${r.name}夺下三十六城</div>
+        <div class="warVictoryGrid">
+          <span>敌国 ${r.name}</span><span>控制城池 ${r.controlled.length}/36</span><span>敌国都城 ${warCityNameById(warCampaign, r.homeCityId)}</span>
+          <span>你的城池 ${warCampaign.player.controlled.length}</span><span>你的归附 ${warCampaign.player.allied.length}</span><span>战役日 ${r.victoryDay}</span>
+        </div>
+        <p>赤焰国已经完成统一，你的国家被逐出这片大陆。这是一场没有平局的双雄争霸。</p>
+        <div class="warResultActions">
+          <button class="warPrimary" data-action="warRivalRestart">重新开始</button>
+          <button class="warBtn" data-action="warRivalMenu">返回开始</button>
+        </div>
+      </div>
+    </div>`;
+}
+function warCheckRivalVictory() {
+  if (!warCampaign || !warCampaign.rival || !warCampaign.rival.victory) return false;
+  warSaveCampaign(warCampaign);
+  showWarRivalVictory();
+  return true;
 }
 function showWarVictory() {
   if (!warCampaign) return;
@@ -13438,6 +13676,7 @@ function warHandleTravelNode(nodeId, mode, fast) {
     warPushLog(warUI.message);
     warSaveCampaign(warCampaign);
   } else warUI.message = r.reason || '无法前往节点';
+  if (warCheckRivalVictory()) return;
   renderWarHub();
 }
 function warHandleExploreNode(nodeId) {
@@ -13469,6 +13708,7 @@ function warHandleNextDay() {
   warUI.message = '第' + r.day + '日' + (r.notes.length ? '：' + r.notes.join(' ') : '。各国治理、城防与态度发生变化。');
   warPushLog(warUI.message);
   warSaveCampaign(warCampaign);
+  if (warCheckRivalVictory()) return;
   renderWarHub();
 }
 function warHandleAction(act, btn) {
@@ -13508,6 +13748,8 @@ function warHandleAction(act, btn) {
   if (act === 'warDeclareVictory') { const r = warDeclareVictory(warCampaign); if (r.ok) { warSaveCampaign(warCampaign); showWarVictory(); } else { warUI.message = r.reason || '尚不可宣告'; renderWarHub(); } return; }
   if (act === 'warVictoryContinue') { warUI.mode = 'hub'; renderWarHub(); return; }
   if (act === 'warVictoryMenu') { warSaveCampaign(warCampaign); showWarMenu(); return; }
+  if (act === 'warRivalRestart') { warStartNewCampaign(); return; }
+  if (act === 'warRivalMenu') { showWarMenu(); return; }
   if (act === 'warPolicy') { warPolicySelected(btn.dataset.policy); return; }
 }
 
