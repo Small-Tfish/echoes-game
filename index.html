@@ -775,6 +775,16 @@ body.three-finger #joyAim .joySmall{display:none}
   #w2Root .w2TacFoot{flex-wrap:wrap;gap:4px}
 }
 
+
+#w2Menu .w2AmbitionRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;padding:8px;border:1px solid rgba(130,170,240,.16);border-radius:9px;background:rgba(8,15,24,.5);}
+#w2Menu .w2AmbitionRow>b{font-size:10px;color:#9ef9d8;letter-spacing:1px;margin-right:4px;}
+#w2Menu .w2Ambition{border:1px solid rgba(130,170,240,.22);background:rgba(9,17,28,.7);color:#bcd6ec;border-radius:14px;padding:4px 9px;font-size:10px;cursor:pointer;}
+#w2Menu .w2Ambition.on{border-color:rgba(255,209,102,.65);background:rgba(80,55,20,.65);color:#ffe3a0;}
+#w2Campaign .w2Joystick{position:absolute;right:14px;bottom:16px;z-index:4;width:88px;height:88px;border-radius:50%;border:1px solid rgba(126,249,208,.35);background:radial-gradient(circle,rgba(30,70,85,.45),rgba(5,12,20,.72));touch-action:none;user-select:none;}
+#w2Campaign .w2Joystick i{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:rgba(126,249,208,.32);border:1px solid rgba(220,255,250,.5);box-shadow:0 0 12px rgba(126,249,208,.2);pointer-events:none;}
+#w2Campaign .w2Joystick:before{content:'MOVE';position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:8px;letter-spacing:1px;color:rgba(200,245,235,.35);pointer-events:none;}
+#w2Campaign .w2Chronicle h3{font-size:11px;color:#ffe3a0;margin:12px 0 5px;}
+
 </style>
 </head>
 <body>
@@ -9184,8 +9194,12 @@ function showStart() {
       <button id="startMulti" data-action="multiplayer">双 人</button>
       <button id="startWar" data-action="war">战 棋</button>
       <div id="changelog" aria-label="更新日志">
-        <div class="clHead"><span>更新日志</span><span>v98</span></div>
+        <div class="clHead"><span>更新日志</span><span>v99</span></div>
         <div class="clList">
+          <div class="clItem">
+            <div class="clTop"><b>v99</b><span>2027-01-02</span></div>
+            <p>自由战役 v1.1：玩家可亲自领军（WASD/方向键/摇杆、镜头跟随、指挥车、实际行军速度、战令暂停/交还/离军、随军与独行、存档）；取消强制统一胜利与AI全图强制失败；加入可选志向与战争纪事/结束战役；保留旧模式与经典战棋。</p>
+          </div>
           <div class="clItem">
             <div class="clTop"><b>v98</b><span>2027-01-02</span></div>
             <p>自由战役大版本：递归AST嵌套块与条件/repeat编辑；渡桥控制权、占领、通行收入与船运；外交标签、赠礼/通商、总督任命；移动端顶部/标签/地图/侧栏布局优化；36城自动化完整征服回归通过。</p>
@@ -14414,6 +14428,7 @@ function w2FindPath(world, from, to) {
   return out;
 }
 
+
 // ============================================================
 //  WAR MODE V2: PEOPLE, ARMIES, TRAINING
 // ============================================================
@@ -14542,7 +14557,7 @@ function w2CreateArmy(campaign, opts) {
     dest: null, path: null, pathIndex: 0, speed: 0,
     supplies: opts.supplies || 16, morale: 65, fatigue: 0,
     programId: opts.programId || '', vm: null, manual: !opts.programId,
-    currentOrder: null, state: 'camp', attachedPlayer: false,
+    currentOrder: null, state: 'camp', attachedPlayer: false, commandMode: 'delegated',
     createdDay: campaign.time ? campaign.time.day : 1,
     targetId: opts.targetId || null, targetType: opts.targetType || null,
     history: []
@@ -14571,6 +14586,8 @@ function w2InitialForces(campaign) {
   campaign.player.selectedArmyId = army.id;
   campaign.player.generalIds = [general.id];
   campaign.player.attachedArmyId = army.id;
+  campaign.player.presentArmyId = army.id;
+  campaign.player.leadingArmyId = '';
   campaign.player.x = camp.x; campaign.player.y = camp.y;
   return army;
 }
@@ -15159,12 +15176,12 @@ function w2CreateCampaign(seed, originId) {
   originId = W2_ORIGIN_DEFS[originId] ? originId : 'border';
   const world = w2GenerateWorld(seed, originId);
   const campaign = {
-    version: 2, seed, originId,
+    version: 2, seed, originId, ambition: 'free',
     world, cities: world.cities, roster: {}, armies: [], programs: [],
     wars: {}, warStart: {}, pacts: {}, alliances: {}, cityStates: {}, logs: [], notifications: [], requests: [], requestSeq: 0,
     player: {
       x: world.playerCamp.x, y: world.playerCamp.y,
-      selectedArmyId: '', attachedArmyId: '', armyIds: [], generalIds: [],
+      selectedArmyId: '', attachedArmyId: '', presentArmyId: '', leadingArmyId: '', armyIds: [], generalIds: [],
       controlled: [], allied: [],
       reputation: { mercy: 50, honor: 50, awe: 50, generosity: 50 }, legitimacy: 0,
       gold: 120, food: 80, medicine: 18, tools: 14,
@@ -15329,7 +15346,7 @@ function w2UpdateArmyMovement(campaign, army, gameMinutes) {
     const fatiguePenalty = stats.fatigue > 75 ? 0.72 : 1;
     const supplyPenalty = w2ArmySupplyDays(campaign, army) < 1 ? 0.55 : 1;
     const riverPenalty = (w2RiverDist(terrain, army.x, army.y) < 520 && !w2BridgeNear(campaign.world, army.x, army.y, 760)) ? 0.42 : 1;
-    const speed = 1250 * (stats.mobility / 50) * (0.45 + tSpeed * 0.65) * roadBonus * weather.speed * fatiguePenalty * supplyPenalty * riverPenalty; // units per game hour
+    const speed = w2ArmyTravelSpeed(campaign, army); // units per game hour
     const step = speed * (remaining / 60);
     if (dist <= step) {
       army.x = target.x; army.y = target.y; army.pathIndex++; remaining -= (dist / Math.max(1, speed)) * 60;
@@ -15496,16 +15513,8 @@ function w2ResolveCityAttack(campaign, army, city) {
   return false;
 }
 function w2CheckVictory(campaign) {
-  if (campaign.victory || campaign.defeat) return;
-  const total = campaign.cities.filter(c => c.control === 'player' || c.control === 'allied').length;
-  if (total >= W2_CITY_COUNT) { campaign.victory = true; campaign.victoryDay = campaign.time.day; return; }
-  // A rival city-state that swallows every city wins the world; the player's
-  // surviving field army can still fight on, but the political victory is lost.
-  if (total === 0) {
-    const owners = {};
-    for (const c of campaign.cities) if (c.control === 'citystate') owners[c.ownerId] = (owners[c.ownerId] || 0) + 1;
-    for (const k in owners) if (owners[k] >= W2_CITY_COUNT) { campaign.defeat = true; campaign.defeatReason = campaign.cityStates[k] ? campaign.cityStates[k].name : '某城邦'; campaign.defeatDay = campaign.time.day; return; }
-  }
+  if (!campaign) return;
+  campaign.cityCount = campaign.cities.filter(c => c.control === 'player' || c.control === 'allied').length;
 }
 function w2DailyTick(campaign) {
   campaign.stats.days++;
@@ -15622,7 +15631,7 @@ function w2UpdateCampaign(campaign, realDt) {
       } else { continue; }
     }
     if (army.path) w2UpdateArmyMovement(campaign, army, gameMinutes);
-    if (army.assaultTargetId && !army.attackLock) {
+    if (army.assaultTargetId && !army.attackLock && army.commandMode !== 'player_led') {
       const acity = campaign.cities.find(c => c.id === army.assaultTargetId);
       if (acity && Math.hypot(army.x - acity.x, army.y - acity.y) < 1700) {
         if (army.ownerId === 'player') w2SetWar(campaign, 'player', acity.ownerId, true);
@@ -15633,7 +15642,7 @@ function w2UpdateCampaign(campaign, realDt) {
       }
     }
     if (army.ownerId !== 'player' && !army.programId) w2TickArmyAI(campaign, army, gameMinutes);
-    if (army.programId && army.vm && !army.manual) w2VmTick(campaign, army);
+    if (army.programId && army.vm && !army.manual && army.commandMode !== 'player_led') w2VmTick(campaign, army);
     if (army.ownerId === 'player') {
       const site = campaign.world.sites.find(x => !x.visited && Math.hypot(x.x - army.x, x.y - army.y) < 700);
       if (site) {
@@ -15662,7 +15671,7 @@ function w2UpdateCampaign(campaign, realDt) {
       // automatically annihilate each other in every chance meeting; explicit
       // engage orders, or contact involving the player, force a field battle.
       if (army.ownerId !== 'player' && other.ownerId !== 'player' && !army.engageTargetId && !other.engageTargetId) continue;
-      if ((army.ownerId === 'player' && campaign.player.attachedArmyId === army.id) || (other.ownerId === 'player' && campaign.player.attachedArmyId === other.id)) continue;
+      if ((army.ownerId === 'player' && campaign.player.leadingArmyId === army.id) || (other.ownerId === 'player' && campaign.player.leadingArmyId === other.id)) continue;
       if (Math.hypot(army.x - other.x, army.y - other.y) < 1500) {
         // Avoid resolving the same pair twice in one frame in both directions.
         if (army.id < other.id) w2FieldBattle(campaign, army, other);
@@ -15674,13 +15683,14 @@ function w2UpdateCampaign(campaign, realDt) {
     if (a.soldierIds.length) return true;
     return false;
   });
+  w2SyncPlayerToArmy(campaign);
   campaign.time.tick++;
   w2CheckVictory(campaign);
 }
 function w2SaveCampaign(campaign) {
   try {
     const data = {
-      version: 2, seed: campaign.seed, originId: campaign.originId,
+      version: 2, seed: campaign.seed, originId: campaign.originId, ambition: campaign.ambition || 'free',
       time: campaign.time, player: campaign.player, roster: campaign.roster,
       cities: campaign.cities, armies: campaign.armies, programs: campaign.programs,
       sites: campaign.world.sites, playerCamp: campaign.world.playerCamp,
@@ -15718,6 +15728,14 @@ function w2LoadCampaign() {
       selectedCityId: data.selectedCityId || '', selectedArmyId: data.selectedArmyId || ''
     };
     campaign.player.armyIds = campaign.player.armyIds || [];
+    campaign.player.leadingArmyId = campaign.player.leadingArmyId || '';
+    campaign.player.presentArmyId = campaign.player.presentArmyId || campaign.player.attachedArmyId || '';
+    if (!campaign.armies.some(a => a.id === campaign.player.leadingArmyId && a.ownerId === 'player')) campaign.player.leadingArmyId = '';
+    if (!campaign.armies.some(a => a.id === campaign.player.presentArmyId && a.ownerId === 'player')) campaign.player.presentArmyId = '';
+    if (!campaign.player.attachedArmyId) campaign.player.attachedArmyId = campaign.player.presentArmyId;
+    for (const a of campaign.armies) { if (!a.commandMode) a.commandMode = a.id === campaign.player.leadingArmyId ? 'player_led' : 'delegated'; if (a.id === campaign.player.leadingArmyId) a.commandMode = 'player_led'; }
+    campaign.ambition = data.ambition || 'free';
+    campaign.legacyVictory = !!campaign.victory; campaign.legacyDefeat = !!campaign.defeat; campaign.victory = false; campaign.defeat = false;
     campaign.player.controlled = campaign.player.controlled || [];
     campaign.player.allied = campaign.player.allied || [];
     campaign.player.reputation = campaign.player.reputation || { mercy: 50, honor: 50, awe: 50, generosity: 50 };
@@ -16058,7 +16076,7 @@ function w2VmExecuteCommand(campaign, army, vm, frame, node, ctx) {
 }
 function w2VmTick(campaign, army) {
   const vm = army.vm;
-  if (!vm || vm.stopped || army.manual) return;
+  if (!vm || vm.stopped || army.manual || army.commandMode === 'player_led') return;
   if (army.task) return;
   const ctx = w2VmContext(campaign, army);
   w2VmCheckTopRules(campaign, army, vm, ctx);
@@ -16121,6 +16139,7 @@ function w2PlayerMoveArmy(campaign, x, y) {
   if (!army) return { ok: false, reason: '没有玩家军队' };
   if (army.task) return { ok: false, reason: '军队正在训练' };
   if (army.ownerId !== 'player') return { ok: false, reason: '只能移动自己的军队' };
+  if (campaign.player.leadingArmyId !== army.id) return { ok: false, reason: '只有亲领军可由玩家点击移动；委任军请使用战令，或走到军团附近接掌军旗。' };
   army.manual = true;
   army.currentOrder = null;
   if (army.vm) w2VmTrace(campaign, army, '玩家临场移动，战令暂停');
@@ -16166,16 +16185,6 @@ function w2SetPlayerSelectedArmy(campaign, armyId) {
   const a = campaign.armies.find(x => x.id === armyId && x.ownerId === 'player');
   if (!a) return;
   campaign.player.selectedArmyId = armyId; campaign.selectedArmyId = armyId;
-  campaign.player.attachedArmyId = armyId;
-  campaign.player.x = a.x; campaign.player.y = a.y;
-}
-function w2AttachPlayerToArmy(campaign, armyId) {
-  const a = campaign.armies.find(x => x.id === armyId && x.ownerId === 'player');
-  if (!a) return { ok: false, reason: '无军队' };
-  campaign.player.attachedArmyId = armyId;
-  campaign.player.selectedArmyId = armyId;
-  campaign.player.x = a.x; campaign.player.y = a.y;
-  return { ok: true };
 }
 
 function w2ParleyCity(campaign, army, city) {
@@ -16777,6 +16786,223 @@ function w2ShipTransport(campaign, army, city) {
 }
 
 // ============================================================
+//  WAR MODE v1.1: DIRECT LEADERSHIP / OPEN CAMPAIGN
+// ============================================================
+const W2_AMBITIONS = [
+  { id: 'free', name: '自由', desc: '不臣服任何城邦，以自由军团身份漫游、接战、结盟或远行。' },
+  { id: 'warlord', name: '割据', desc: '占据一方土地，建立自己的城邦与势力。' },
+  { id: 'hegemony', name: '争霸', desc: '击溃、收编或压制其他野战力量，成为霸主。' },
+  { id: 'unify', name: '一统', desc: '控制、归附或结盟全部主要城池（可选目标，不是强制胜利线）。' },
+  { id: 'revenge', name: '复仇', desc: '向旧敌与负义者讨还血债。' },
+  { id: 'guard', name: '守护', desc: '保护弱者、平民与自己的营地。' },
+  { id: 'merchant', name: '经商', desc: '经营商路、港口与城邦关系。' },
+  { id: 'mercenary', name: '佣兵', desc: '以战养战，为出价者效力。' }
+];
+function w2AmbitionDef(id) { return W2_AMBITIONS.find(x => x.id === id) || W2_AMBITIONS[0]; }
+function w2AmbitionName(id) { return w2AmbitionDef(id).name; }
+function w2SetAmbition(campaign, id) {
+  if (!campaign || !W2_AMBITIONS.some(x => x.id === id)) return { ok: false, reason: '无此志向' };
+  campaign.ambition = id;
+  w2Notify(campaign, '志向改为：' + w2AmbitionName(id) + '。', 'ambition');
+  return { ok: true, text: '当前志向：' + w2AmbitionName(id) + '。' };
+}
+
+// ---------- speed helpers ----------
+function w2ArmyTravelSpeed(campaign, army) {
+  const stats = w2ArmyStats(campaign, army);
+  const terrain = campaign.world.terrain;
+  const weather = W2_WEATHER_INFO[w2Weather(campaign)] || W2_WEATHER_INFO.clear;
+  const tSpeed = w2TerrainSpeed(terrain, army.x, army.y);
+  const roadBonus = w2NearRoad(campaign.world, army.x, army.y) ? 1.25 : 1;
+  const fatiguePenalty = stats.fatigue > 75 ? 0.72 : 1;
+  const supplyPenalty = w2ArmySupplyDays(campaign, army) < 1 ? 0.55 : 1;
+  const riverPenalty = (w2RiverDist(terrain, army.x, army.y) < 520 && !w2BridgeNear(campaign.world, army.x, army.y, 760)) ? 0.42 : 1;
+  const alive = army.soldierIds.map(id => campaign.roster[id]).filter(q => q && q.alive);
+  const avgWeight = alive.length ? alive.reduce((n, q) => n + (q.equipment && q.equipment.weight || 1), 0) / alive.length : 1;
+  const weightFactor = warClamp(1.06 - Math.max(0, avgWeight - 0.8) * 0.12, 0.68, 1.06);
+  const flexFactor = 0.90 + Math.min(100, stats.flexibility || 0) * 0.002;
+  return 1250 * (stats.mobility / 50) * (0.45 + tSpeed * 0.65) * roadBonus * weather.speed * fatiguePenalty * supplyPenalty * riverPenalty * weightFactor * flexFactor;
+}
+function w2PlayerWalkSpeed(campaign) {
+  const terrain = campaign.world.terrain;
+  const weather = W2_WEATHER_INFO[w2Weather(campaign)] || W2_WEATHER_INFO.clear;
+  const tSpeed = w2TerrainSpeed(terrain, campaign.player.x, campaign.player.y);
+  const roadBonus = w2NearRoad(campaign.world, campaign.player.x, campaign.player.y) ? 1.15 : 1;
+  const riverPenalty = (w2RiverDist(terrain, campaign.player.x, campaign.player.y) < 520 && !w2BridgeNear(campaign.world, campaign.player.x, campaign.player.y, 760)) ? 0.38 : 1;
+  return 2400 * (0.55 + tSpeed * 0.55) * roadBonus * weather.speed * riverPenalty;
+}
+
+// ---------- command mode ----------
+function w2PlayerLedArmy(campaign) {
+  if (!campaign) return null;
+  return campaign.armies.find(a => a.id === campaign.player.leadingArmyId && a.ownerId === 'player') || null;
+}
+function w2PlayerPresentArmy(campaign) {
+  if (!campaign) return null;
+  return campaign.armies.find(a => a.id === campaign.player.presentArmyId && a.ownerId === 'player') || null;
+}
+function w2PlayerNearArmy(campaign, army, radius) {
+  if (!campaign || !army) return false;
+  if (campaign.player.presentArmyId === army.id || campaign.player.leadingArmyId === army.id) return true;
+  return Math.hypot(campaign.player.x - army.x, campaign.player.y - army.y) <= (radius || 2600);
+}
+function w2CommandModeName(army) { return army && army.commandMode === 'player_led' ? '亲领军' : '委任军'; }
+function w2RestoreDelegatedArmy(campaign, army) {
+  if (!campaign || !army) return;
+  army.commandMode = 'delegated';
+  army.currentOrder = null; army.path = null; army.dest = null; army.state = 'idle';
+  army.manual = !!(army.programId && army.vm && !army.vm.stopped) ? false : true;
+}
+function w2StartDirectLead(campaign, armyId) {
+  if (!campaign) return { ok: false, reason: '无战役' };
+  const p = campaign.player;
+  const army = campaign.armies.find(a => a.id === armyId && a.ownerId === 'player');
+  if (!army) return { ok: false, reason: '无此玩家军团' };
+  if (p.leadingArmyId && p.leadingArmyId !== army.id) return { ok: false, reason: '一次只能亲领一支军团，先交还当前军旗' };
+  if (p.leadingArmyId === army.id) return { ok: false, reason: '已经在亲领这支军团' };
+  if (!w2PlayerNearArmy(campaign, army, 2600)) return { ok: false, reason: '必须走到军团附近才能接掌军旗' };
+  p.leadingArmyId = army.id;
+  p.presentArmyId = army.id; p.attachedArmyId = army.id;
+  army.commandMode = 'player_led';
+  army.path = null; army.dest = null; army.state = 'direct';
+  army.currentOrder = { type: 'direct', label: '亲自领军' };
+  p.selectedArmyId = army.id; campaign.selectedArmyId = army.id;
+  p.x = army.x; p.y = army.y;
+  w2VmTrace(campaign, army, '玩家接掌军旗：战略战令暂停，保留当前程序与执行栈。');
+  w2AddLog(campaign, '玩家接过军旗，亲自率领' + army.name + '。', 'command');
+  w2Notify(campaign, '已亲领军旗：' + army.name + '；战令暂停。', 'command');
+  return { ok: true, text: '已接掌军旗：' + army.name + '。WASD/方向键/摇杆直接领军。' };
+}
+function w2HaltLeading(campaign) {
+  const a = w2PlayerLedArmy(campaign);
+  if (!a) return { ok: false, reason: '当前没有亲领军' };
+  a.path = null; a.dest = null; a.state = 'idle';
+  a.currentOrder = { type: 'hold', label: '亲领军停驻' };
+  w2AddLog(campaign, a.name + ' 原地停驻。', 'command');
+  return { ok: true, text: '亲领军原地停驻。' };
+}
+function w2CampHere(campaign) {
+  if (!campaign) return { ok: false, reason: '无战役' };
+  const a = w2PlayerLedArmy(campaign) || w2PlayerPresentArmy(campaign);
+  if (!a) return { ok: false, reason: '需要与军队同处才能扎营' };
+  const before = campaign.player.selectedArmyId; campaign.player.selectedArmyId = a.id; campaign.selectedArmyId = a.id;
+  const r = w2MoveCamp(campaign);
+  if (!r.ok) { campaign.player.selectedArmyId = before; campaign.selectedArmyId = before; }
+  return r;
+}
+function w2ReturnFlag(campaign) {
+  if (!campaign) return { ok: false, reason: '无战役' };
+  const p = campaign.player;
+  const army = w2PlayerLedArmy(campaign);
+  if (!army) return { ok: false, reason: '当前没有亲领军' };
+  w2RestoreDelegatedArmy(campaign, army);
+  p.leadingArmyId = ''; p.presentArmyId = ''; p.attachedArmyId = '';
+  p.x = army.x; p.y = army.y;
+  w2VmTrace(campaign, army, '玩家交还军旗：恢复委任军与战令。');
+  w2AddLog(campaign, '玩家交还军旗，' + army.name + '转为委任军。', 'command');
+  w2Notify(campaign, '已交还军旗：' + army.name + '。' + (army.vm && !army.vm.stopped ? '战令恢复执行。' : '无战令，按委任军待命。'), 'command');
+  return { ok: true, text: '已交还军旗：' + army.name + '。' };
+}
+function w2LeaveArmy(campaign) {
+  if (!campaign) return { ok: false, reason: '无战役' };
+  const p = campaign.player;
+  const led = w2PlayerLedArmy(campaign);
+  if (led) {
+    w2RestoreDelegatedArmy(campaign, led);
+    p.leadingArmyId = '';
+  }
+  const wasPresent = p.presentArmyId;
+  p.presentArmyId = ''; p.attachedArmyId = '';
+  w2AddLog(campaign, '玩家离开军队，开始独自行走。', 'command');
+  w2Notify(campaign, '已离军，玩家可独自行动；走到另一支军队附近才能再次接掌军旗。', 'command');
+  return { ok: true, text: wasPresent ? '已离军，独自行动。' : '已处于独行状态。' };
+}
+function w2AttachPlayerToArmy(campaign, armyId) {
+  if (!campaign) return { ok: false, reason: '无战役' };
+  const p = campaign.player;
+  const a = campaign.armies.find(x => x.id === armyId && x.ownerId === 'player');
+  if (!a) return { ok: false, reason: '无军队' };
+  if (p.leadingArmyId) return { ok: false, reason: '亲领期间先交还军旗，才能更换随军对象' };
+  if (p.presentArmyId === a.id) return { ok: true, text: '已经随军。' };
+  if (Math.hypot(p.x - a.x, p.y - a.y) > 2600) return { ok: false, reason: '必须走到军团附近才能随军' };
+  p.presentArmyId = a.id; p.attachedArmyId = a.id;
+  p.x = a.x; p.y = a.y;
+  w2AddLog(campaign, '玩家随军：' + a.name + '。', 'command');
+  return { ok: true, text: '已随军：' + a.name + '。' };
+}
+function w2SyncPlayerToArmy(campaign) {
+  if (!campaign) return;
+  const p = campaign.player;
+  const led = w2PlayerLedArmy(campaign);
+  if (led && led.soldierIds.length) { p.x = led.x; p.y = led.y; if (p.presentArmyId !== led.id) { p.presentArmyId = led.id; p.attachedArmyId = led.id; } return; }
+  if (p.leadingArmyId && (!led || !led.soldierIds.length)) { if (led) w2RestoreDelegatedArmy(campaign, led); p.leadingArmyId = ''; p.presentArmyId = ''; p.attachedArmyId = ''; }
+  const present = w2PlayerPresentArmy(campaign);
+  if (present && present.soldierIds.length) { p.x = present.x; p.y = present.y; if (p.attachedArmyId !== present.id) p.attachedArmyId = present.id; }
+  else if (p.presentArmyId) { p.presentArmyId = ''; p.attachedArmyId = ''; }
+  if (p.leadingArmyId && !led) p.leadingArmyId = '';
+}
+function w2DirectControlStep(campaign, dt, input) {
+  if (!campaign || campaign.time.paused || campaign.victory || campaign.defeat) return 0;
+  if (!input || (!input.x && !input.y)) return 0;
+  const p = campaign.player;
+  let l = Math.hypot(input.x, input.y); if (!l) return 0;
+  const dx = input.x / l, dy = input.y / l;
+  const gameHours = Math.max(0, dt) * W2_GAME_MINUTES_PER_SEC * (campaign.time.speed || 1) / 60;
+  if (!gameHours) return 0;
+  const led = w2PlayerLedArmy(campaign);
+  if (led && led.soldierIds.length) {
+    const speed = w2ArmyTravelSpeed(campaign, led);
+    const step = speed * gameHours;
+    led.x = w2Clamp(led.x + dx * step, 50, W2_SIZE - 50);
+    led.y = w2Clamp(led.y + dy * step, 50, W2_SIZE - 50);
+    led.path = null; led.dest = null; led.state = 'moving';
+    led.currentOrder = { type: 'direct', label: '亲自领军行军' };
+    const gm = gameHours * 60;
+    for (const id of led.soldierIds) { const q = campaign.roster[id]; if (q && q.alive) q.fatigue = warClamp((q.fatigue || 0) + gm / 180, 0, 100); }
+    p.x = led.x; p.y = led.y;
+    w2SyncPlayerToArmy(campaign);
+    return step;
+  }
+  if (!p.presentArmyId) {
+    const speed = w2PlayerWalkSpeed(campaign);
+    const step = speed * gameHours;
+    p.x = w2Clamp(p.x + dx * step, 50, W2_SIZE - 50);
+    p.y = w2Clamp(p.y + dy * step, 50, W2_SIZE - 50);
+    return step;
+  }
+  return 0;
+}
+function w2ChronicleHTML(campaign) {
+  if (!campaign) return '';
+  const p = campaign.player;
+  const playerArmies = campaign.armies.filter(a => a.ownerId === 'player' && a.soldierIds.length);
+  const own = campaign.cities.filter(c => c.control === 'player' || c.control === 'allied');
+  const wars = Object.keys(campaign.wars || {}).map(k => k.split('|'));
+  const allies = campaign.cities.filter(c => c.control === 'allied').length;
+  const ambitions = w2AmbitionDef(campaign.ambition);
+  const logs = campaign.logs.slice(-10).reverse();
+  return `<div class="w2Chronicle">
+    <div class="w2Kicker">WAR CHRONICLE · DAY ${campaign.time.day}</div>
+    <h2>战 争 纪 事</h2>
+    <p>这是一场没有强制通关线的开放战役。以下是你截至今日的战事、军力与选择；你可以继续游戏，或在此结束并返回主菜单。</p>
+    <div class="w2SummaryGrid">
+      <span>志向：${w2H(ambitions.name)}</span><span>战役日：${campaign.time.day}</span>
+      <span>存活野战军：${playerArmies.length}</span><span>己方城池：${own.length}/36</span>
+      <span>归附城邦：${allies}</span><span>主要城邦：${campaign.cities.length}</span>
+      <span>战斗：${campaign.stats.battles || 0}（胜 ${campaign.stats.battlesWon || 0}）</span><span>占领城市：${campaign.stats.citiesTaken || 0}</span>
+      <span>士兵阵亡：${campaign.stats.soldiersLost || 0}</span><span>负伤：${campaign.stats.soldiersWounded || 0}</span>
+      <span>招募：${campaign.stats.recruits || 0}</span><span>训练：${campaign.stats.trainings || 0}</span>
+      <span>金币：${p.gold}</span><span>粮草：${Math.floor(p.food)}</span>
+      <span>军旗：${p.leadingArmyId ? '亲领军中' : (p.presentArmyId ? '随军' : '独行')}</span><span>战争/盟约：${wars.length} 场 / ${Object.keys(campaign.alliances || {}).length} 同盟</span>
+    </div>
+    <p><b>${w2H(ambitions.name)}志向</b>：${w2H(ambitions.desc)}</p>
+    <h3>最近战事</h3>
+    <div class="w2Trace">${logs.map(l => '第' + l.day + '日 · ' + w2H(l.text)).join('<br>') || '暂无记录'}</div>
+    <p>结束战役不会删除存档；你可以继续自由游玩。真正的结局由你的选择决定，而不是城池数量。</p>
+  </div>`;
+}
+
+// ============================================================
 //  WAR MODE V2: FREE CAMPAIGN UI
 // ============================================================
 const w2UI = {
@@ -16786,7 +17012,8 @@ const w2UI = {
   programMode: 'blocks', block: { posture: 'advance', enemyPolicy: 'retreat', supplyGuard: true, supplyDays: 2 }, blockName: '块战令',
   victoryShown: false, defeatShown: false, terrainCache: null, terrainSeed: 0,
   mapView: null, lastTop: 0, lastPanel: 0, lastMap: 0, lastAutoSave: 0,
-  saveInfo: null, modal: false, drag: null, lastDrop: null
+  saveInfo: null, modal: false, drag: null, lastDrop: null,
+  ambition: 'free', mapFollow: true, mapKeys: {}, joy: { active: false, x: 0, y: 0, pointer: null }
 };
 function w2H(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function w2EnsureRoot() {
@@ -16837,6 +17064,43 @@ function w2EnsureRoot() {
     if (w2UI.lastDrop) w2UI.lastDrop.classList.remove('w2DragOver');
     w2UI.lastDrop = null; w2UI.drag = null;
   });
+  window.addEventListener('keydown', (e) => {
+    if (!w2Campaign || w2UI.screen !== 'campaign' || w2Tac) return;
+    if (document.querySelector('#w2Campaign .w2Modal')) return;
+    const ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable)) return;
+    const k = (e.key || '').toLowerCase();
+    if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].indexOf(k) >= 0) { w2UI.mapKeys[k] = true; if (k.indexOf('arrow') === 0) e.preventDefault(); }
+    if (k === 'm') { w2UI.mapFollow = !w2UI.mapFollow; w2Message(w2UI.mapFollow ? '视角：跟随领军/玩家。' : '视角：全局地图。'); }
+  });
+  window.addEventListener('keyup', (e) => { w2UI.mapKeys[(e.key || '').toLowerCase()] = false; });
+  window.addEventListener('blur', () => { w2UI.mapKeys = {}; w2UI.joy.active = false; w2UI.joy.x = 0; w2UI.joy.y = 0; });
+  const w2JoyMove = (e, joy) => {
+    const r = joy.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let dx = e.clientX - cx, dy = e.clientY - cy; const max = r.width * 0.32, len = Math.hypot(dx, dy);
+    if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+    w2UI.joy.x = dx / max; w2UI.joy.y = dy / max;
+    const knob = joy.querySelector('i'); if (knob) knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+  };
+  el.addEventListener('pointerdown', (e) => {
+    const joy = e.target && e.target.closest ? e.target.closest('#w2Joystick') : null;
+    if (!joy) return;
+    w2UI.joy.active = true; w2UI.joy.pointer = e.pointerId;
+    try { joy.setPointerCapture(e.pointerId); } catch (err) {}
+    w2JoyMove(e, joy); e.preventDefault(); e.stopPropagation();
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!w2UI.joy.active || e.pointerId !== w2UI.joy.pointer) return;
+    const joy = document.getElementById('w2Joystick'); if (!joy) return;
+    w2JoyMove(e, joy); e.preventDefault();
+  });
+  const joyEnd = (e) => {
+    if (!w2UI.joy.active || (e && e.pointerId !== undefined && e.pointerId !== w2UI.joy.pointer)) return;
+    w2UI.joy.active = false; w2UI.joy.x = 0; w2UI.joy.y = 0; const joy = document.getElementById('w2Joystick');
+    if (joy) { const knob = joy.querySelector('i'); if (knob) knob.style.transform = 'translate(0,0)'; }
+  };
+  el.addEventListener('pointerup', joyEnd);
+  el.addEventListener('pointercancel', joyEnd);
   w2UI.root = el;
   return el;
 }
@@ -16856,6 +17120,7 @@ function w2ShowMenu() {
   w2StopLoop();
   w2UI.screen = 'menu'; w2UI.active = false; w2UI.sessionCampaign = null;
   w2UI.saveInfo = w2PeekSave();
+  if (w2Campaign && w2Campaign.ambition) w2UI.ambition = w2Campaign.ambition;
   const overlayEl = document.getElementById('overlay'); if (overlayEl) overlayEl.style.display = 'none';
   const sv = w2UI.saveInfo;
   const origins = Object.keys(W2_ORIGIN_DEFS).map(id => `<button class="w2Origin ${w2UI.origin === id ? 'on' : ''}" data-w2="menuOrigin" data-origin="${id}"><b>${W2_ORIGIN_DEFS[id].name}</b><span>${W2_ORIGIN_DEFS[id].desc}</span></button>`).join('');
@@ -16863,12 +17128,13 @@ function w2ShowMenu() {
   w2UI.root.innerHTML = `
     <div id="w2Menu">
       <div class="w2MenuCard">
-        <div class="w2Kicker">WAR MODE v2.0 · FREE CAMPAIGN</div>
+        <div class="w2Kicker">WAR MODE v1.1 · FREE CAMPAIGN</div>
         <h1>自由战役</h1>
-        <p>没有棋盘，没有固定关卡顺序。四十八公里见方的连续世界里，三十六座城邦按真实地形、水源、矿脉与道路自行生长；城邦之间会建军、行军、结盟与开战。你是自由军团的最高统帅，也是一座可随军的炮塔。</p>
+        <p>没有棋盘，没有固定关卡顺序，也没有强制统一线。四十八公里见方的连续世界里，三十六座城邦按真实地形、水源、矿脉与道路自行生长；你是自由军团的最高统帅，也是可以亲自接过军旗、在地图上直接领军的掌旗者。</p>
         <div class="w2Origins">${origins}</div>
+        <div class="w2AmbitionRow"><b>可选志向</b>${W2_AMBITIONS.map(a => `<button class="w2Ambition ${w2UI.ambition === a.id ? 'on' : ''}" data-w2="menuAmbition" data-ambition="${a.id}" title="${w2H(a.desc)}">${w2H(a.name)}</button>`).join('')}</div>
         <div class="w2SeedRow"><label>战役种子（留空随机）</label><input id="w2SeedInput" value="${w2H(w2UI.seed)}" placeholder="例如 20270101" autocomplete="off"></div>
-        ${sv ? `<div class="w2SaveBox">已有自由战役存档 · 第 ${sv.day} 日 · ${sv.cities}/36 城 · ${Math.round(sv.bytes / 1024)} KB${sv.victory ? ' · 已一统' : ''}</div>` : '<div class="w2SaveBox">尚无自由战役存档。</div>'}
+        ${sv ? `<div class="w2SaveBox">已有自由战役存档 · 第 ${sv.day} 日 · ${sv.cities}/36 城（可选） · ${Math.round(sv.bytes / 1024)} KB${sv.victory ? ' · 旧版统一标记' : ''}</div>` : '<div class="w2SaveBox">尚无自由战役存档。</div>'}
         <div class="w2MenuActions">
           <button class="w2Btn primary" data-w2="menuStart">开启新战役</button>
           ${sv ? '<button class="w2Btn" data-w2="menuContinue">继续战役</button>' : ''}
@@ -16876,7 +17142,7 @@ function w2ShowMenu() {
           <button class="w2Btn" data-w2="menuClassic">经典战棋 v80</button>
           <button class="w2Btn" data-w2="menuExit">返回开始</button>
         </div>
-        <div class="w2MenuAside">本模式独立存档 echoes_war2_v1；单人、双人、地图模式与经典战棋保持可用。自由战役中，城邦会被其他城邦攻占，玩家不亲临时也会继续演化。</div>
+        <div class="w2MenuAside">本模式独立存档 echoes_war2_v1；单人、双人、地图模式与经典战棋保持可用。v1.1 取消强制统一线：你可以亲自领军、绕城而行、委任将军、选择可选志向，并随时结束战役查看战争纪事。</div>
       </div>
     </div>`;
 }
@@ -16890,6 +17156,7 @@ function w2NewCampaignFromMenu() {
   const raw = w2UI.seed || '';
   const seed = raw ? w2HashSeedString(raw) : ((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0);
   w2Campaign = w2CreateCampaign(seed, w2UI.origin);
+  w2Campaign.ambition = w2UI.ambition;
   w2UI.screen = 'campaign';
   w2UI.tab = 'overview'; w2UI.programText = null; w2UI.programError = ''; w2UI.programArmyId = '';
   w2UI.victoryShown = false; w2UI.defeatShown = false; w2UI.message = '自由战役开始：' + w2Campaign.world.playerCamp.name + '。';
@@ -16918,9 +17185,11 @@ function w2OpenCampaign() {
   w2UI.root.innerHTML = `
     <div id="w2Campaign">
       <div class="w2TopBar">
-        <div class="w2Brand">自由战役 <small>v2.0</small></div>
+        <div class="w2Brand">自由战役 <small>v1.1</small></div>
         <div id="w2TopInfo"></div>
         <div class="w2TopBtns">
+          <button class="w2Btn" data-w2="mapView">视角</button>
+          <button class="w2Btn" data-w2="chronicle">纪事</button>
           <button class="w2Btn" id="w2PauseBtn" data-w2="pause" title="暂停/继续">⏸</button>
           <button class="w2Btn" data-w2="speed" data-speed="1">1×</button>
           <button class="w2Btn" data-w2="speed" data-speed="2">2×</button>
@@ -16933,12 +17202,13 @@ function w2OpenCampaign() {
       <div class="w2Main">
         <div class="w2MapArea">
           <canvas id="w2MapCanvas"></canvas>
+          <div id="w2Joystick" class="w2Joystick" title="WASD/方向键/摇杆：亲领军或独行"><i></i></div>
           <div class="w2MapLegend">
             <span><i class="w2LegendDot" style="background:#7ef9d0"></i>玩家</span>
             <span><i class="w2LegendDot" style="background:#ff5c6c"></i>敌军</span>
             <span><i class="w2LegendDot" style="background:#ffd166"></i>古都</span>
             <span><i class="w2LegendDot" style="background:#8fb8ff"></i>城邦</span>
-            <span>点击城市查看 · 点击空白处移动选中军团</span>
+            <span>WASD/方向键/摇杆：亲领军或独行 · 视角键切换跟随/全局</span>
           </div>
         </div>
         <aside class="w2Side">
@@ -16948,7 +17218,7 @@ function w2OpenCampaign() {
       </div>
       <div class="w2Bottom"><div id="w2Message"></div><div id="w2LogLine"></div></div>
     </div>`;
-  w2UI.terrainCache = null; w2UI.terrainSeed = 0; w2UI.mapView = null;
+  w2UI.terrainCache = null; w2UI.terrainSeed = 0; w2UI.mapView = null; w2UI.mapFollow = true; w2UI.mapKeys = {}; w2UI.joy = { active: false, x: 0, y: 0, pointer: null };
   w2UI.lastTs = 0; w2UI.lastTop = 0; w2UI.lastPanel = 0; w2UI.lastMap = 0; w2UI.lastAutoSave = performance.now();
   w2RenderAll();
   w2StartLoop();
@@ -17008,8 +17278,8 @@ function w2UpdateTop() {
   const arm = w2SelectedArmy();
   const cities = w2Campaign.cities.filter(c => c.control === 'player' || c.control === 'allied').length;
   el.innerHTML = `<span>第 <b>${w2Campaign.time.day}</b> 日 · ${w2TimeOfDay(w2Campaign)} · ${W2_WEATHER_INFO[w2Weather(w2Campaign)].name}</span>
-    <span>金币 <b>${w2Campaign.player.gold}</b></span><span>粮草 <b>${Math.floor(w2Campaign.player.food)}</b></span><span>城池 <b>${cities}/36</b></span>
-    <span>军团 <b>${w2Campaign.player.armyIds.length}</b></span><span>选中：<b>${arm ? w2H(arm.name) : '无'}</b></span>`;
+    <span>金币 <b>${w2Campaign.player.gold}</b></span><span>粮草 <b>${Math.floor(w2Campaign.player.food)}</b></span><span>城池(可选) <b>${cities}/36</b></span>
+    <span>军团 <b>${w2Campaign.player.armyIds.length}</b></span><span>选中：<b>${arm ? w2H(arm.name) : '无'}</b></span><span>志向 <b>${w2H(w2AmbitionName(w2Campaign.ambition))}</b></span><span>${w2Campaign.player.leadingArmyId ? '亲领军中' : (w2Campaign.player.presentArmyId ? '随军' : '独行')}</span>`;
   const p = document.getElementById('w2PauseBtn'); if (p) p.textContent = w2Campaign.time.paused ? '▶' : '⏸';
   const speedBtns = document.querySelectorAll('[data-w2="speed"]');
   for (const b of speedBtns) b.classList.toggle('on', Number(b.dataset.speed) === w2Campaign.time.speed);
@@ -17060,11 +17330,23 @@ function w2RenderMap() {
   const W = rect.width, H = rect.height;
   g.clearRect(0, 0, W, H); g.fillStyle = '#04070c'; g.fillRect(0, 0, W, H);
   w2EnsureTerrainCache();
-  const size = Math.min(W, H), scale = size / W2_SIZE;
-  const offX = (W - size) / 2, offY = (H - size) / 2;
-  w2UI.mapView = { W, H, size, scale, offX, offY, cv };
+  const fit = Math.min(W, H) / W2_SIZE;
+  const ledFocus = w2PlayerLedArmy(w2Campaign);
+  const presentFocus = w2PlayerPresentArmy(w2Campaign);
+  const focus = ledFocus && ledFocus.soldierIds.length ? ledFocus : (presentFocus && presentFocus.soldierIds.length ? presentFocus : w2Campaign.player);
+  let scale, offX, offY, size = Math.min(W, H);
+  if (w2UI.mapFollow !== false) {
+    scale = fit * 5;
+    offX = W / 2 - focus.x * scale; offY = H / 2 - focus.y * scale;
+    const ww = W2_SIZE * scale, wh = W2_SIZE * scale;
+    offX = ww > W ? Math.max(W - ww, Math.min(0, offX)) : (W - ww) / 2;
+    offY = wh > H ? Math.max(H - wh, Math.min(0, offY)) : (H - wh) / 2;
+  } else {
+    scale = fit; offX = (W - size) / 2; offY = (H - size) / 2;
+  }
+  w2UI.mapView = { W, H, size, scale, offX, offY, cv, follow: w2UI.mapFollow !== false };
   g.imageSmoothingEnabled = true;
-  g.drawImage(w2UI.terrainCache, offX, offY, size, size);
+  g.drawImage(w2UI.terrainCache, offX, offY, W2_SIZE * scale, W2_SIZE * scale);
   function X(x) { return offX + x * scale; } function Y(y) { return offY + y * scale; }
   // roads
   for (const e of w2Campaign.world.roads || []) {
@@ -17115,11 +17397,22 @@ function w2RenderMap() {
     let col = a.ownerId === 'player' ? '#5fffe0' : '#ff6b7a';
     if (a.ownerId !== 'player') col = w2OwnerColor(a.ownerId);
     if (a.id === w2Campaign.player.selectedArmyId) { g.strokeStyle = '#ffe3a0'; g.lineWidth = 2; g.beginPath(); g.arc(px, py, r + 4, 0, 7); g.stroke(); }
-    if (a.id === w2Campaign.player.attachedArmyId) { g.strokeStyle = '#fff'; g.lineWidth = 1.1; g.beginPath(); g.arc(px, py, r + 6.5, 0, 7); g.stroke(); }
+    if (a.id === w2Campaign.player.leadingArmyId) { g.strokeStyle = '#ffffff'; g.lineWidth = 2.4; g.beginPath(); g.arc(px, py, r + 7, 0, 7); g.stroke(); }
+    else if (a.id === w2Campaign.player.presentArmyId) { g.strokeStyle = '#bff6ff'; g.lineWidth = 1.4; g.beginPath(); g.arc(px, py, r + 6, 0, 7); g.stroke(); }
     g.beginPath(); g.arc(px, py, r, 0, 7); g.fillStyle = col; g.fill();
     g.fillStyle = 'rgba(5,10,16,.85)'; g.beginPath(); g.arc(px, py, r * 0.42, 0, 7); g.fill();
   }
-  if (!w2Campaign.armies.some(a => a.ownerId === 'player')) { /* no-op */ }
+  // player/campaign commander marker
+  const pp = w2Campaign.player;
+  const ppx = X(pp.x), ppy = Y(pp.y);
+  const leadMark = w2PlayerLedArmy(w2Campaign);
+  const presentMark = w2PlayerPresentArmy(w2Campaign);
+  g.save();
+  g.strokeStyle = '#ffd6ff'; g.lineWidth = 1.4; g.beginPath(); g.arc(ppx, ppy, 6.5, 0, 7); g.stroke();
+  g.fillStyle = 'rgba(65,15,55,.85)'; g.beginPath(); g.arc(ppx, ppy, 4.2, 0, 7); g.fill();
+  g.fillStyle = '#ffd6ff'; g.font = 'bold 9px sans-serif'; g.textAlign = 'center';
+  g.fillText(leadMark ? '亲领' : (presentMark ? '随军' : '独行'), ppx, ppy - 11);
+  g.restore();
   // message overlay
   if (w2Campaign.time.paused) { g.fillStyle = 'rgba(4,8,14,.45)'; g.fillRect(offX, offY, size, 26); g.fillStyle = '#ffe3a0'; g.font = 'bold 12px sans-serif'; g.textAlign = 'center'; g.fillText('战略暂停', offX + size / 2, offY + 17); }
 }
@@ -17153,8 +17446,9 @@ function w2MapClick(e) {
   }
   const arm = w2SelectedArmy();
   if (arm) {
+    if (w2Campaign.player.leadingArmyId !== arm.id) { w2Message('只有亲领军可用点击辅助寻路；委任军由将军按战令行动。走到军团附近可接掌军旗。'); w2RenderSide(); w2UpdateBottom(); return; }
     const r = w2PlayerMoveArmy(w2Campaign, wx, wy);
-    if (r.ok) w2Message('目标已标记：' + Math.round(wx) + ', ' + Math.round(wy) + '。'); else w2Message(r.reason);
+    if (r.ok) w2Message('亲领军目标已标记：' + Math.round(wx) + ', ' + Math.round(wy) + '。'); else w2Message(r.reason);
     w2RenderSide(); w2UpdateBottom();
   }
 }
@@ -17196,7 +17490,7 @@ function w2PrepareProgramEditor() {
   }
 }
 function w2ArmyListHTML() {
-  return w2Campaign.armies.filter(a => a.ownerId === 'player').map(a => `<button class="w2ListItem ${a.id === w2Campaign.player.selectedArmyId ? 'on' : ''}" data-w2="selectArmy" data-army="${a.id}">${w2H(a.name)} · ${a.soldierIds.length}人 · ${a.generalName || '无将'} · ${a.currentOrder ? a.currentOrder.label : '待命'}</button>`).join('');
+  return w2Campaign.armies.filter(a => a.ownerId === 'player').map(a => { const st = a.id === w2Campaign.player.leadingArmyId ? '亲领军' : (a.id === w2Campaign.player.presentArmyId ? '随军' : '委任军'); return `<button class="w2ListItem ${a.id === w2Campaign.player.selectedArmyId ? 'on' : ''}" data-w2="selectArmy" data-army="${a.id}">${w2H(a.name)} · ${a.soldierIds.length}人 · ${w2H(st)} · ${a.programId ? '战令' : '无战令'}</button>`; }).join('');
 }
 function w2CityListHTML() {
   const ref = w2SelectedArmy() || { x: w2Campaign.world.playerCamp.x, y: w2Campaign.world.playerCamp.y };
@@ -17205,11 +17499,13 @@ function w2CityListHTML() {
 }
 function w2FieldPromptHTML(army) {
   if (!army || !w2Campaign) return '';
+  if (army.id !== w2Campaign.player.leadingArmyId && army.id !== w2Campaign.player.presentArmyId) return '';
   const enemy = w2NearestEnemyArmy(w2Campaign, army);
   if (!enemy) return '';
   const d = Math.hypot(army.x - enemy.x, army.y - enemy.y);
   if (d > 3000 || !w2AtWar(w2Campaign, 'player', enemy.ownerId)) return '';
-  return `<div class="w2Section"><div class="w2SectionTitle">接敌</div><div class="w2Hint">敌军 ${w2H(enemy.name)} 距离 ${Math.round(d)}。选择亲临或自动推演。</div><div class="w2Row"><button class="w2Btn primary" data-w2="fieldTactical">亲临野战（炮塔）</button><button class="w2Btn" data-w2="fieldAuto">自动野战</button></div></div>`;
+  if (army.avoidBattleUntil && w2Campaign.time.minutes < army.avoidBattleUntil) return '';
+  return `<div class="w2Section"><div class="w2SectionTitle">接敌</div><div class="w2Hint">敌军 ${w2H(enemy.name)} 距离 ${Math.round(d)}。选择亲临、自动推演或暂时避战。</div><div class="w2Row"><button class="w2Btn primary" data-w2="fieldTactical">亲临野战（炮塔）</button><button class="w2Btn" data-w2="fieldAuto">自动野战</button><button class="w2Btn" data-w2="fieldAvoid" ${army.id === w2Campaign.player.leadingArmyId ? '' : 'disabled'}>避战</button></div></div>`;
 }
 function w2BridgePromptHTML(army) {
   if (!army || !w2Campaign) return '';
@@ -17236,10 +17532,16 @@ function w2RenderSide() {
     html += `<div class="w2PanelTitle">自由军团</div>`;
     html += `<div class="w2Section"><div class="w2SectionTitle">世界</div><div class="w2StatGrid">
       <span>战役日 <b>${w2Campaign.time.day}</b></span><span>时刻 <b>${w2TimeOfDay(w2Campaign)}</b></span>
-      <span>天气 <b>${W2_WEATHER_INFO[w2Weather(w2Campaign)].name}</b></span><span>己方城池 <b>${w2Campaign.cities.filter(c => c.control === 'player' || c.control === 'allied').length}/36</b></span>
+      <span>天气 <b>${W2_WEATHER_INFO[w2Weather(w2Campaign)].name}</b></span><span>己方城池(可选) <b>${w2Campaign.cities.filter(c => c.control === 'player' || c.control === 'allied').length}/36</b></span>
       <span>金币 <b>${w2Campaign.player.gold}</b></span><span>粮草 <b>${Math.floor(w2Campaign.player.food)}</b></span>
       <span>在编军团 <b>${w2Campaign.player.armyIds.length}</b></span><span>主要城邦 <b>${w2Campaign.cities.length}</b></span>
-    </div></div>`;
+    </div><div class="w2Row"><span class="w2Hint">可选志向</span><b>${w2H(w2AmbitionName(w2Campaign.ambition))}</b><button class="w2Btn small" data-w2="cycleAmbition">更换志向</button></div></div>`;
+    html += `<div class="w2Section"><div class="w2SectionTitle">指挥状态</div>`;
+    const leadingNow = w2PlayerLedArmy(w2Campaign), presentNow = w2PlayerPresentArmy(w2Campaign);
+    if (leadingNow) html += `<div class="w2Hint">亲领军中：${w2H(leadingNow.name)} · 战令暂停（保留）</div><div class="w2Row"><button class="w2Btn" data-w2="returnFlag">交还军旗</button><button class="w2Btn" data-w2="leaveArmy">离军</button><button class="w2Btn" data-w2="halt">停驻</button><button class="w2Btn" data-w2="campHere">扎营（2金）</button></div>`;
+    else if (presentNow) html += `<div class="w2Hint">随军但不掌旗：${w2H(presentNow.name)} · 由将军执行战令</div><div class="w2Row"><button class="w2Btn primary" data-w2="directLead">亲自领军</button><button class="w2Btn" data-w2="leaveArmy">离军</button><button class="w2Btn" data-w2="campHere">扎营（2金）</button></div>`;
+    else html += `<div class="w2Hint">独行中 · WASD/方向键/摇杆步行；走到军团附近可接掌军旗。</div>`;
+    html += `</div>`;
     html += `<div class="w2Section"><div class="w2SectionTitle">当前选中</div>`;
     if (army) {
       const s = w2ArmyStats(w2Campaign, army);
@@ -17248,13 +17550,13 @@ function w2RenderSide() {
         <span>机动 <b>${Math.round(s.mobility)}</b></span><span>灵活 <b>${Math.round(s.flexibility)}</b></span>
         <span>士气 <b>${Math.round(s.morale)}</b></span><span>补给 <b>${w2ArmySupplyDays(w2Campaign, army)}日</b></span>
         <span>将军 <b>${w2H(army.generalName || '无')}</b></span><span>战令 <b>${army.programId ? '运行中' : '手动'}</b></span>
-      </div><div class="w2Hint">当前命令：${w2H(army.currentOrder ? army.currentOrder.label : '待命')} · ${army.manual ? '手动控制' : '战令执行'}</div>`;
+      </div><div class="w2Hint">${army.id === w2Campaign.player.leadingArmyId ? '亲领军中 · 战令暂停（保留）' : (army.id === w2Campaign.player.presentArmyId ? '随军但不掌旗 · 由将军执行战令' : '委任军 · 由将军执行战令')} · ${w2H(army.currentOrder ? army.currentOrder.label : '待命')}</div>`;
     } else html += '<div class="w2Hint">没有玩家军团。</div>';
     html += `</div>`;
     if (city) html += `<div class="w2Section"><div class="w2SectionTitle">选中城市</div><b>${w2H(city.name)}</b><div class="w2Hint">${w2H(w2CityOwnerLabel(city))} · ${w2H(warCityTypeName(city.type))} · 城防 ${Math.round(city.stats.defense)} · 人口 ${city.rosterIds.length}</div></div>`;
     html += w2FieldPromptHTML(army);
     html += w2BridgePromptHTML(army);
-    html += `<div class="w2Hint">点击地图空白处让选中军团越野行军；行军会消耗补给并累积疲劳。选择「战令」可由将军按条件自动行军、接战、撤退与攻城。</div>`;
+    html += `<div class="w2Hint">WASD/方向键/摇杆直接领军或步行；走到军团附近可接掌军旗。委任军由将军按战令行动。点击地图可为亲领军设置辅助路径。选择「志向」可改变战役目标，随时可在「纪事」中结束战役。</div>`;
   } else if (w2UI.tab === 'army') {
     html += `<div class="w2PanelTitle">野战军</div><div class="w2Section"><div class="w2SectionTitle">你的军团</div><div class="w2List">${w2ArmyListHTML()}</div></div>`;
     if (army) {
@@ -17267,10 +17569,16 @@ function w2RenderSide() {
         <span>补给 <b>${w2ArmySupplyDays(w2Campaign, army)}日</b></span><span>平均训练 <b>${Math.round(s.avgTraining.march || 0)}</b></span>
       </div>`;
       if (gen) html += `<div class="w2Hint">将军：${w2H(gen.name)} · ${w2H(warPersonaName(gen.persona))} · 统率 ${Math.round(gen.military.command)} / 战术 ${Math.round(gen.military.tactics)} / 后勤 ${Math.round(gen.military.logistics)}</div>`;
-      html += `<div class="w2Row"><button class="w2Btn" data-w2="attach">随军</button><button class="w2Btn" data-w2="toggleManual">${army.manual ? '恢复战令' : '暂停战令'}</button><button class="w2Btn" data-w2="resupply">补给</button><button class="w2Btn" data-w2="moveCamp">迁营（2金）</button><button class="w2Btn" data-w2="openProgram">编辑战令</button></div>`;
+      const ledHere = w2Campaign.player.leadingArmyId === army.id, presentHere = w2Campaign.player.presentArmyId === army.id, canLead = w2PlayerNearArmy(w2Campaign, army, 2600);
+      html += `<div class="w2Row">`;
+      if (ledHere) html += `<button class="w2Btn primary" data-w2="returnFlag">交还军旗</button><button class="w2Btn" data-w2="leaveArmy">离军</button><button class="w2Btn" data-w2="halt">停驻</button>`;
+      else if (presentHere) html += `<button class="w2Btn primary" data-w2="directLead">亲自领军</button><button class="w2Btn" data-w2="leaveArmy">离军</button>`;
+      else html += `<button class="w2Btn primary" data-w2="directLead" ${canLead ? '' : 'disabled'}>亲自领军</button><button class="w2Btn" data-w2="attach" ${canLead ? '' : 'disabled'}>随军</button>`;
+      if (!ledHere) html += `<button class="w2Btn" data-w2="toggleManual">${army.manual ? '恢复战令' : '暂停战令'}</button>`;
+      html += `<button class="w2Btn" data-w2="resupply">补给</button>` + ((ledHere || presentHere) ? `<button class="w2Btn" data-w2="campHere">扎营（2金）</button>` : `<button class="w2Btn" data-w2="moveCamp">迁营（2金）</button>`) + `<button class="w2Btn" data-w2="openProgram">编辑战令</button></div>`;
       html += w2FieldPromptHTML(army);
       html += w2BridgePromptHTML(army);
-      html += `<div class="w2Hint">${army.manual ? '当前手动控制。' : '当前由战令指挥。'} ${army.programId ? '已分配战令。' : '尚未分配战令。'}${army.task ? ' 正在训练。' : ''}</div>`;
+      html += `<div class="w2Hint">${ledHere ? '亲领军中 · 战令暂停（程序与执行栈保留）；交还军旗恢复。' : (presentHere ? '随军但不掌旗 · 由将军执行战令。' : '委任军 · 由将军执行战令。')} ${army.programId ? '已分配战令。' : '尚未分配战令。'}${army.task ? ' 正在训练。' : ''}${ledHere ? '' : (canLead ? ' 可接掌军旗。' : ' 需走到军团附近才能接掌。')}</div>`;
       html += `</div>`;
       html += `<div class="w2Section"><div class="w2SectionTitle">训练（军队需在营地/友城附近）</div><div class="w2Row">`;
       for (const k in W2_TRAINING_COURSES) {
@@ -17392,6 +17700,7 @@ function w2SelectArmy(id) {
 }
 function w2HandleAction(act, btn) {
   if (act === 'menuOrigin') { w2UI.origin = btn.dataset.origin || 'border'; w2ShowMenu(); return; }
+  if (act === 'menuAmbition') { w2UI.ambition = btn.dataset.ambition || 'free'; w2ShowMenu(); return; }
   if (act === 'menuStart') { w2NewCampaignFromMenu(); return; }
   if (act === 'menuContinue') { w2ContinueFromMenu(); return; }
   if (act === 'menuDelete') { if (w2DeleteCampaign()) { w2UI.message = '自由战役存档已删除。'; } w2ShowMenu(); return; }
@@ -17403,6 +17712,17 @@ function w2HandleAction(act, btn) {
   if (act === 'save') { w2SaveNow(); w2UpdateBottom(); return; }
   if (act === 'menu') { w2SaveCampaign(w2Campaign); w2ShowMenu(); return; }
   if (act === 'classic') { w2SaveCampaign(w2Campaign); w2ShowClassic(); return; }
+  if (act === 'mapView') { w2UI.mapFollow = !w2UI.mapFollow; w2Message(w2UI.mapFollow ? '视角：跟随领军/玩家。' : '视角：全局地图。'); w2RenderMap(); return; }
+  if (act === 'chronicle') { w2ShowChronicle(); return; }
+  if (act === 'chronicleClose') { const m = document.querySelector('#w2Campaign .w2Modal'); if (m) m.remove(); return; }
+  if (act === 'chronicleMenu') { w2SaveCampaign(w2Campaign); w2ShowMenu(); return; }
+  if (act === 'cycleAmbition') { const ids = W2_AMBITIONS.map(x => x.id); const i = ids.indexOf(w2Campaign.ambition); const id = ids[(i + 1) % ids.length]; w2SetAmbition(w2Campaign, id); w2SaveCampaign(w2Campaign); w2RenderAll(); return; }
+  if (act === 'directLead') { const a = w2SelectedArmy(); if (!a) return; const r = w2StartDirectLead(w2Campaign, a.id); w2Message(r.text || r.reason); if (r.ok) { w2SaveCampaign(w2Campaign); w2RenderAll(); } return; }
+  if (act === 'returnFlag') { const r = w2ReturnFlag(w2Campaign); w2Message(r.text || r.reason); if (r.ok) w2SaveCampaign(w2Campaign); w2RenderAll(); return; }
+  if (act === 'halt') { const r = w2HaltLeading(w2Campaign); w2Message(r.text || r.reason); if (r.ok) { w2SaveCampaign(w2Campaign); } w2RenderAll(); return; }
+  if (act === 'campHere') { const r = w2CampHere(w2Campaign); w2Message(r.text || r.reason); if (r.ok) { w2SaveCampaign(w2Campaign); } w2RenderAll(); return; }
+  if (act === 'fieldAvoid') { const a = w2SelectedArmy(); if (a && w2Campaign.player.leadingArmyId === a.id) { a.avoidBattleUntil = w2Campaign.time.minutes + 180; w2Message('亲领军暂时避战：三小时内不主动接敌。'); w2SaveCampaign(w2Campaign); w2RenderAll(); } return; }
+  if (act === 'leaveArmy') { const r = w2LeaveArmy(w2Campaign); w2Message(r.text || r.reason); if (r.ok) w2SaveCampaign(w2Campaign); w2RenderAll(); return; }
   if (act === 'tab') {
     w2UI.tab = btn.dataset.tab || 'overview';
     if (w2UI.tab === 'program') w2PrepareProgramEditor();
@@ -17424,7 +17744,7 @@ function w2HandleAction(act, btn) {
   if (act === 'w2Request') { const r = w2ResolveRequest(w2Campaign, btn.dataset.id, btn.dataset.accept === '1'); w2Message(r.ok ? r.text : (r.reason || '无法处理请求')); if (r.ok) w2SaveCampaign(w2Campaign); w2RenderSide(); w2UpdateBottom(); return; }
   if (act === 'w2Policy') { const c = w2SelectedCity(); if (!c) return; const r = w2CityPolicy(w2Campaign, c, btn.dataset.policy); w2Message(r.text || r.reason); if (r.ok) w2SaveCampaign(w2Campaign); w2RenderSide(); w2UpdateBottom(); return; }
   if (act === 'w2Faction') { const c = w2SelectedCity(); if (!c) return; const r = w2FactionAction(w2Campaign, c, btn.dataset.faction); w2Message(r.ok ? r.text : (r.reason || '无法行动')); if (r.ok) w2SaveCampaign(w2Campaign); w2RenderSide(); w2UpdateBottom(); return; }
-  if (act === 'attach') { const a = w2SelectedArmy(); if (a) { w2AttachPlayerToArmy(w2Campaign, a.id); w2Message('已随军：' + a.name); } w2RenderSide(); w2UpdateBottom(); return; }
+  if (act === 'attach') { const a = w2SelectedArmy(); if (!a) return; const r = w2AttachPlayerToArmy(w2Campaign, a.id); w2Message(r.text || r.reason || ''); w2RenderAll(); return; }
   if (act === 'toggleManual') {
     const a = w2SelectedArmy(); if (!a) return;
     if (a.manual) {
@@ -17516,7 +17836,7 @@ function w2HandleAction(act, btn) {
     const c = w2SelectedCity(); if (!c) return;
     const r = w2RaiseArmyFromCity(w2Campaign, c);
     w2Message(r.ok ? '新军团已组建：' + r.army.name + '。' : r.reason);
-    if (r.ok) { w2UI.selectedArmyId = r.army.id; w2UI.programArmyId = ''; w2UI.programText = null; w2AttachPlayerToArmy(w2Campaign, r.army.id); w2SaveCampaign(w2Campaign); }
+    if (r.ok) { w2UI.selectedArmyId = r.army.id; w2UI.programArmyId = ''; w2UI.programText = null; w2SaveCampaign(w2Campaign); }
     w2RenderAll(); return;
   }
   if (act === 'victoryContinue') { const m = document.querySelector('#w2Campaign .w2Modal'); if (m) m.remove(); w2UI.victoryShown = true; w2UI.defeatShown = true; w2RenderAll(); return; }
@@ -17539,6 +17859,14 @@ function w2ShowResult(kind) {
   m.innerHTML = `<div class="w2ModalCard"><div class="w2Kicker">${card.kicker}</div><h2>${card.title}</h2><p>${w2H(card.text)}</p><div class="w2SummaryGrid"><span>${card.stats}</span></div><p>你可以继续自由游玩，继续治理、探索和训练；也可以保存并返回开始。</p><div class="w2Row"><button class="w2Btn primary" data-w2="victoryContinue">继续自由游玩</button><button class="w2Btn" data-w2="victoryMenu">保存并返回主菜单</button></div></div>`;
   const camp = document.getElementById('w2Campaign'); if (camp) camp.appendChild(m);
 }
+function w2ShowChronicle() {
+  if (!w2Campaign) return;
+  const old = document.querySelector('#w2Campaign .w2Modal'); if (old) old.remove();
+  const m = document.createElement('div'); m.className = 'w2Modal';
+  m.innerHTML = `<div class="w2ModalCard">${w2ChronicleHTML(w2Campaign)}<div class="w2Row"><button class="w2Btn primary" data-w2="chronicleClose">继续战役</button><button class="w2Btn" data-w2="chronicleMenu">结束战役并返回主菜单</button></div></div>`;
+  const camp = document.getElementById('w2Campaign'); if (camp) camp.appendChild(m);
+  w2UI.mapKeys = {};
+}
 function w2Frame(ts) {
   if (!w2UI.active) { w2UI.raf = 0; return; }
   if (w2Tac) {
@@ -17551,6 +17879,13 @@ function w2Frame(ts) {
   dt = Math.min(0.25, Math.max(0, dt));
   if (w2Campaign && w2UI.screen === 'campaign') {
     w2UpdateCampaign(w2Campaign, dt);
+    let ix = 0, iy = 0;
+    if (w2UI.mapKeys['a'] || w2UI.mapKeys['arrowleft']) ix -= 1;
+    if (w2UI.mapKeys['d'] || w2UI.mapKeys['arrowright']) ix += 1;
+    if (w2UI.mapKeys['w'] || w2UI.mapKeys['arrowup']) iy -= 1;
+    if (w2UI.mapKeys['s'] || w2UI.mapKeys['arrowdown']) iy += 1;
+    if (w2UI.joy.active) { ix += w2UI.joy.x; iy += w2UI.joy.y; }
+    if ((ix || iy) && !document.querySelector('#w2Campaign .w2Modal')) w2DirectControlStep(w2Campaign, dt, { x: ix, y: iy });
     if (w2Campaign.victory && !w2UI.victoryShown) w2ShowResult('victory');
     if (w2Campaign.defeat && !w2UI.defeatShown) w2ShowResult('defeat');
     w2RenderMap();
@@ -18119,6 +18454,7 @@ function w2TacFinish() {
       if (home) w2IssueArmyMove(campaign, t.enemyArmy, home.x, home.y, true);
     } else {
       campaign.stats.battlesLost++;
+      if (campaign.player.leadingArmyId === army.id) { if (typeof w2RestoreDelegatedArmy === 'function') w2RestoreDelegatedArmy(campaign, army); campaign.player.leadingArmyId = ''; campaign.player.presentArmyId = ''; campaign.player.attachedArmyId = ''; }
       const home = w2NearestFriendlyCity(campaign.world, army.x, army.y, 'player');
       const camp = campaign.world.playerCamp;
       w2IssueArmyMove(campaign, army, (home || camp).x, (home || camp).y, true);
@@ -18147,6 +18483,7 @@ function w2TacFinish() {
     w2CheckVictory(campaign);
   } else {
     campaign.stats.battlesLost++;
+    if (campaign.player.leadingArmyId === army.id) { if (typeof w2RestoreDelegatedArmy === 'function') w2RestoreDelegatedArmy(campaign, army); campaign.player.leadingArmyId = ''; campaign.player.presentArmyId = ''; campaign.player.attachedArmyId = ''; }
     w2DamageCityFacilities(campaign, city, 1);
     city.stats.defense = Math.max(6, city.stats.defense - 6);
     city.stats.morale = Math.max(8, city.stats.morale - 3);
