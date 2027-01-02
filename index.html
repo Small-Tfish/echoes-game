@@ -785,6 +785,78 @@ body.three-finger #joyAim .joySmall{display:none}
 #w2Campaign .w2Joystick:before{content:'MOVE';position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:8px;letter-spacing:1px;color:rgba(200,245,235,.35);pointer-events:none;}
 #w2Campaign .w2Chronicle h3{font-size:11px;color:#ffe3a0;margin:12px 0 5px;}
 
+#w2Campaign .w2MapZoom{position:absolute;right:14px;top:10px;z-index:5;display:flex;flex-direction:column;gap:4px;}
+#w2Campaign .w2MapZoom button{width:30px;height:30px;border-radius:8px;border:1px solid rgba(126,249,208,.35);background:rgba(5,13,21,.78);color:#d8fff7;font-size:18px;line-height:1;cursor:pointer;touch-action:manipulation;}
+#w2Campaign .w2MapZoom button:hover{background:rgba(20,45,58,.85);}
+
+/* Scratch-style WarScript editor */
+#w2Root .w2ScratchWorkspace{display:grid;grid-template-columns:1fr;gap:8px;align-items:start;margin-top:7px;}
+#w2Root .w2ScratchPalette{background:rgba(5,11,19,.82);border:1px solid rgba(130,170,230,.2);border-radius:9px;padding:7px;max-height:255px;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:start;}
+#w2Root .w2ScratchPaletteTitle{font-size:10px;color:#9ef9d8;font-weight:600;margin-bottom:0;grid-column:1 / -1;}
+#w2Root .w2ScratchPaletteTitle span{display:block;color:rgba(170,200,225,.55);font-weight:400;font-size:9px;margin-top:2px;}
+#w2Root .w2ScratchGroup{margin-bottom:0;min-width:0;}
+#w2Root .w2ScratchGroupTitle{font-size:9px;letter-spacing:1px;color:rgba(205,225,245,.72);margin:0 0 4px;display:flex;align-items:center;gap:4px;}
+#w2Root .w2ScratchGroupTitle i{font-style:normal;font-size:11px;}
+#w2Root .w2ScratchTiles{display:flex;flex-direction:column;gap:4px;}
+#w2Root .w2ScratchTile{display:flex;align-items:center;gap:5px;width:100%;text-align:left;border:1px solid rgba(130,170,230,.22);border-left:4px solid #3b82f6;border-radius:8px 8px 8px 3px;background:rgba(12,22,35,.9);color:#dcefff;font-size:10px;line-height:1.25;padding:5px 6px;cursor:grab;touch-action:manipulation;}
+#w2Root .w2ScratchTile:hover{background:rgba(28,47,67,.95);border-color:rgba(126,249,208,.45);}
+#w2Root .w2ScratchTile i{font-style:normal;font-size:11px;opacity:.9;}
+#w2Root .w2ScratchTile span{flex:1;min-width:0;word-break:break-word;}
+#w2Root .w2ScratchTile:active{cursor:grabbing;}
+#w2Root .w2ScratchCanvas{min-width:0;}
+#w2Root .w2ScratchProgramName{font-size:10px;color:rgba(205,225,245,.65);letter-spacing:1px;margin:0 0 5px;}
+#w2Root .w2ScratchCard{border:1px solid rgba(130,170,230,.22);background:rgba(8,15,24,.72);border-radius:10px;padding:7px 8px;margin:0 0 7px;}
+#w2Root .w2ScratchCard.mission{border-color:rgba(255,209,102,.28);}
+#w2Root .w2ScratchCard.top{border-left:5px solid #eab308;background:rgba(10,16,22,.78);}
+#w2Root .w2ScratchCard.top.cat-guard{border-left-color:#d97706;}
+#w2Root .w2ScratchCardHead,#w2Root .w2ScratchTopHead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:1px 0 6px;}
+#w2Root .w2ScratchCardHead b,#w2Root .w2ScratchTopHead b{font-size:11px;color:#ffe3a0;font-weight:600;word-break:break-word;}
+#w2Root .w2ScratchTag{border:1px solid rgba(126,249,208,.25);border-radius:10px;padding:1px 6px;font-size:8px;color:rgba(160,235,215,.75);}
+#w2Root .w2ScratchBody{display:flex;flex-direction:column;gap:5px;}
+#w2Root .w2ScratchBlock{border:1px solid rgba(130,170,230,.28);border-left:5px solid #3b82f6;border-radius:9px 9px 9px 3px;background:linear-gradient(95deg,rgba(31,62,96,.48),rgba(8,15,24,.82));padding:6px 7px;margin:0;}
+#w2Root .w2ScratchBlock[data-ast-drop="stmt"]{cursor:default;}
+#w2Root .w2ScratchHead{display:flex;align-items:flex-start;gap:5px;flex-wrap:wrap;}
+#w2Root .w2ScratchHead b{font-size:10px;color:#eaf7ff;font-weight:600;line-height:1.45;word-break:break-word;}
+#w2Root .w2ScratchHead code{display:block;flex-basis:100%;order:5;font-size:9px;line-height:1.45;color:rgba(190,215,235,.58);white-space:pre-wrap;word-break:break-word;margin-left:15px;}
+#w2Root .w2ScratchIcon{font-size:12px;line-height:1.3;width:15px;text-align:center;opacity:.9;}
+#w2Root .w2ScratchOps{display:flex;gap:2px;margin-left:auto;align-items:center;flex-shrink:0;}
+#w2Root .w2ScratchGrip{cursor:grab;color:rgba(200,225,250,.6);font-size:12px;line-height:1.2;padding:0 2px;user-select:none;touch-action:none;}
+#w2Root .w2ScratchGrip:active{cursor:grabbing;}
+#w2Root .w2ScratchNest{margin:5px 0 0 13px;padding:5px 5px 1px 7px;border-left:2px solid rgba(126,249,208,.25);background:rgba(3,9,15,.3);border-radius:0 6px 6px 0;}
+#w2Root .w2ScratchNest.alt{border-left-color:rgba(255,180,110,.3);}
+#w2Root .w2ScratchNestLabel{font-size:8px;letter-spacing:1px;color:rgba(126,249,208,.55);margin:0 0 3px;}
+#w2Root .w2ScratchCond{display:flex;align-items:center;gap:4px;padding:3px 0 1px;}
+#w2Root .w2ScratchCond span{font-size:9px;color:rgba(180,205,225,.65);flex-shrink:0;}
+#w2Root .w2ScratchCond .w2AstInput{min-width:0;flex:1;font-size:10px;padding:4px 6px;}
+#w2Root .w2ScratchDropEnd{margin:2px 0;padding:5px 6px;border:1px dashed rgba(130,170,230,.32);border-radius:7px;color:rgba(180,210,235,.5);font-size:9px;text-align:center;transition:.12s;}
+#w2Root .w2ScratchDropEnd:hover{border-color:rgba(126,249,208,.55);background:rgba(30,65,72,.18);}
+#w2Root .w2ScratchTopDrop{margin:6px 0;padding:7px;border:1px dashed rgba(234,179,8,.4);border-radius:8px;color:rgba(255,220,130,.55);font-size:9px;text-align:center;}
+#w2Root .w2ScratchTopDrop:hover{border-color:rgba(255,209,102,.75);background:rgba(80,58,20,.2);}
+#w2Root .w2ScratchBlock.w2DragOver,#w2Root .w2ScratchDropEnd.w2DragOver,#w2Root .w2ScratchTopDrop.w2DragOver{background:rgba(70,140,195,.28) !important;outline:1px solid rgba(126,249,208,.8);}
+#w2Root .w2ScratchBlock.cat-move{border-left-color:#3b82f6;background:linear-gradient(95deg,rgba(31,62,96,.45),rgba(8,15,24,.8));}
+#w2Root .w2ScratchBlock.cat-combat{border-left-color:#ef4444;background:linear-gradient(95deg,rgba(91,35,45,.45),rgba(10,14,22,.82));}
+#w2Root .w2ScratchBlock.cat-scout{border-left-color:#f59e0b;background:linear-gradient(95deg,rgba(85,59,20,.42),rgba(10,15,22,.82));}
+#w2Root .w2ScratchBlock.cat-logistics{border-left-color:#22c55e;background:linear-gradient(95deg,rgba(27,72,47,.42),rgba(9,16,22,.82));}
+#w2Root .w2ScratchBlock.cat-control{border-left-color:#a855f7;background:linear-gradient(95deg,rgba(60,34,92,.48),rgba(10,13,23,.82));}
+#w2Root .w2ScratchBlock.cat-guard{border-left-color:#d97706;background:linear-gradient(95deg,rgba(89,54,17,.48),rgba(11,15,22,.82));}
+#w2Root .w2ScratchGroup.cat-move .w2ScratchTile{border-left-color:#3b82f6;}
+#w2Root .w2ScratchGroup.cat-combat .w2ScratchTile{border-left-color:#ef4444;}
+#w2Root .w2ScratchGroup.cat-scout .w2ScratchTile{border-left-color:#f59e0b;}
+#w2Root .w2ScratchGroup.cat-logistics .w2ScratchTile{border-left-color:#22c55e;}
+#w2Root .w2ScratchGroup.cat-control .w2ScratchTile{border-left-color:#a855f7;}
+#w2Root .w2ScratchGroup.cat-event .w2ScratchTile{border-left-color:#eab308;}
+@media (max-width:850px){
+  #w2Root .w2ScratchWorkspace{grid-template-columns:1fr;}
+  #w2Root .w2ScratchPalette{max-height:220px;display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  #w2Root .w2ScratchPaletteTitle{grid-column:1 / -1;}
+  #w2Root .w2ScratchGroup{margin-bottom:0;}
+}
+
+#w2Root .w2Advanced{margin-top:8px;border:1px solid rgba(130,170,230,.2);border-radius:9px;background:rgba(8,15,24,.5);padding:6px 9px;}
+#w2Root .w2Advanced summary{cursor:pointer;color:#9ef9d8;font-size:11px;font-weight:600;outline:none;}
+#w2Root .w2Advanced summary:hover{color:#c8fff1;}
+#w2Campaign .w2MapNear{position:absolute;left:12px;top:10px;z-index:4;max-width:calc(100% - 70px);padding:4px 8px;border:1px solid rgba(126,249,208,.22);border-radius:7px;background:rgba(4,10,17,.72);color:rgba(208,238,248,.82);font-size:9px;letter-spacing:.3px;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
 </style>
 </head>
 <body>
@@ -9194,8 +9266,12 @@ function showStart() {
       <button id="startMulti" data-action="multiplayer">双 人</button>
       <button id="startWar" data-action="war">战 棋</button>
       <div id="changelog" aria-label="更新日志">
-        <div class="clHead"><span>更新日志</span><span>v99</span></div>
+        <div class="clHead"><span>更新日志</span><span>v100</span></div>
         <div class="clList">
+          <div class="clItem">
+            <div class="clTop"><b>v100</b><span>2027-01-03</span></div>
+            <p>自由战役 v1.2：默认跟随视野收紧至 7.5 倍并加入滚轮/按钮/键盘缩放；地形缓存提升至 1024、双线性平滑与 7 层抗锯齿等高线/海岸线；新增最近城市 HUD 与边缘方向箭头；WarScript 新增 Scratch 风格 30 种积木箱、拖拽拼装、嵌套拖放、点击追加、事件/守护顶层拖放与中文短句；高级文本模式默认折叠。</p>
+          </div>
           <div class="clItem">
             <div class="clTop"><b>v99</b><span>2027-01-02</span></div>
             <p>自由战役 v1.1：玩家可亲自领军（WASD/方向键/摇杆、镜头跟随、指挥车、实际行军速度、战令暂停/交还/离军、随军与独行、存档）；取消强制统一胜利与AI全图强制失败；加入可选志向与战争纪事/结束战役；保留旧模式与经典战棋。</p>
@@ -17010,10 +17086,10 @@ const w2UI = {
   origin: 'border', seed: '', message: '', tab: 'overview',
   programText: null, programArmyId: '', programId: '', programError: '', astError: '', programDirty: false, astUndo: [], astRedo: [],
   programMode: 'blocks', block: { posture: 'advance', enemyPolicy: 'retreat', supplyGuard: true, supplyDays: 2 }, blockName: '块战令',
-  victoryShown: false, defeatShown: false, terrainCache: null, terrainSeed: 0,
+  victoryShown: false, defeatShown: false, terrainCache: null, terrainSeed: 0, terrainContours: null, terrainRivers: null, terrainLineSeed: 0, mapZoom: 7.5,
   mapView: null, lastTop: 0, lastPanel: 0, lastMap: 0, lastAutoSave: 0,
   saveInfo: null, modal: false, drag: null, lastDrop: null,
-  ambition: 'free', mapFollow: true, mapKeys: {}, joy: { active: false, x: 0, y: 0, pointer: null }
+  ambition: 'free', mapFollow: true, mapKeys: {}, joy: { active: false, x: 0, y: 0, pointer: null }, scratchShowCode: false
 };
 function w2H(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function w2EnsureRoot() {
@@ -17032,9 +17108,15 @@ function w2EnsureRoot() {
     if (e.target && e.target.id === 'w2BlockName') w2UI.blockName = e.target.value;
   });
   el.addEventListener('dragstart', (e) => {
+    const pal = e.target && e.target.closest ? e.target.closest('[data-ast-palette]') : null;
+    if (pal) {
+      w2UI.drag = { kind: pal.dataset.astPaletteTop === '1' ? 'top' : 'stmt', palette: true, source: pal.dataset.astPalette || '' };
+      if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'copy'; try { e.dataTransfer.setData('text/plain', 'scratch-block'); } catch (err) {} }
+      return;
+    }
     const grip = e.target && e.target.closest ? e.target.closest('[data-ast-drag]') : null;
     if (!grip) return;
-    w2UI.drag = { kind: grip.dataset.astDrag, index: Number(grip.dataset.index || 0), stmt: Number(grip.dataset.stmt || 0), sourceKind: grip.dataset.kind || '' };
+    w2UI.drag = { kind: grip.dataset.astDrag, index: Number(grip.dataset.index || 0), stmt: Number(grip.dataset.astStmt || grip.dataset.stmt || 0), sourceKind: grip.dataset.kind || '', body: grip.dataset.astBody || '' };
     if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', 'ast-block'); } catch (err) {} }
   });
   el.addEventListener('dragover', (e) => {
@@ -17042,7 +17124,7 @@ function w2EnsureRoot() {
     const target = w2AstDropTarget(e.target, w2UI.drag.kind);
     if (!target) return;
     e.preventDefault();
-    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    if (e.dataTransfer) e.dataTransfer.dropEffect = w2UI.drag.palette ? 'copy' : 'move';
     if (w2UI.lastDrop && w2UI.lastDrop !== target) w2UI.lastDrop.classList.remove('w2DragOver');
     target.classList.add('w2DragOver'); w2UI.lastDrop = target;
   });
@@ -17057,8 +17139,17 @@ function w2EnsureRoot() {
     e.preventDefault();
     const drag = w2UI.drag;
     target.classList.remove('w2DragOver'); w2UI.lastDrop = null; w2UI.drag = null;
-    if (drag.kind === 'event' || drag.kind === 'guard') w2AstReorderTop(drag.kind, drag.index, Number(target.dataset.index));
-    else if (drag.kind === 'stmt') w2AstMoveDraggedStmt(drag.sourceKind, drag.index, drag.stmt, target.dataset.kind, Number(target.dataset.index), Number(target.dataset.stmt));
+    if (drag.kind === 'top') { w2ScratchAddTop(drag.source); return; }
+    if (drag.palette) {
+      const body = target.dataset.astBody || (target.dataset.kind === 'mission' ? 'mission' : '');
+      if (body) w2ScratchInsertSource(drag.source, body, Number(target.dataset.astAt || target.dataset.stmt || 0));
+      return;
+    }
+    if (drag.kind === 'event' || drag.kind === 'guard') { w2AstReorderTop(drag.kind, drag.index, Number(target.dataset.index)); return; }
+    if (drag.kind === 'stmt') {
+      if (drag.body && target.dataset.astBody) w2ScratchMoveStmt(drag.body, drag.stmt, target.dataset.astBody, Number(target.dataset.astAt || 0));
+      else w2AstMoveDraggedStmt(drag.sourceKind, drag.index, drag.stmt, target.dataset.kind, Number(target.dataset.index), Number(target.dataset.stmt));
+    }
   });
   el.addEventListener('dragend', () => {
     if (w2UI.lastDrop) w2UI.lastDrop.classList.remove('w2DragOver');
@@ -17072,6 +17163,8 @@ function w2EnsureRoot() {
     const k = (e.key || '').toLowerCase();
     if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].indexOf(k) >= 0) { w2UI.mapKeys[k] = true; if (k.indexOf('arrow') === 0) e.preventDefault(); }
     if (k === 'm') { w2UI.mapFollow = !w2UI.mapFollow; w2Message(w2UI.mapFollow ? '视角：跟随领军/玩家。' : '视角：全局地图。'); }
+    if (k === '=' || k === '+') { e.preventDefault(); w2ZoomMap(0.9); }
+    if (k === '-' || k === '_') { e.preventDefault(); w2ZoomMap(-0.9); }
   });
   window.addEventListener('keyup', (e) => { w2UI.mapKeys[(e.key || '').toLowerCase()] = false; });
   window.addEventListener('blur', () => { w2UI.mapKeys = {}; w2UI.joy.active = false; w2UI.joy.x = 0; w2UI.joy.y = 0; });
@@ -17101,6 +17194,13 @@ function w2EnsureRoot() {
   };
   el.addEventListener('pointerup', joyEnd);
   el.addEventListener('pointercancel', joyEnd);
+  el.addEventListener('wheel', (e) => {
+    if (!e.target || e.target.id !== 'w2MapCanvas' || !w2Campaign) return;
+    e.preventDefault();
+    if (w2UI.mapFollow === false) w2UI.mapFollow = true;
+    w2UI.mapZoom = Math.max(5, Math.min(22, (Number(w2UI.mapZoom) || 7.5) + (e.deltaY < 0 ? 0.9 : -0.9)));
+    w2RenderMap();
+  }, { passive: false });
   w2UI.root = el;
   return el;
 }
@@ -17128,7 +17228,7 @@ function w2ShowMenu() {
   w2UI.root.innerHTML = `
     <div id="w2Menu">
       <div class="w2MenuCard">
-        <div class="w2Kicker">WAR MODE v1.1 · FREE CAMPAIGN</div>
+        <div class="w2Kicker">WAR MODE v1.2 · FREE CAMPAIGN</div>
         <h1>自由战役</h1>
         <p>没有棋盘，没有固定关卡顺序，也没有强制统一线。四十八公里见方的连续世界里，三十六座城邦按真实地形、水源、矿脉与道路自行生长；你是自由军团的最高统帅，也是可以亲自接过军旗、在地图上直接领军的掌旗者。</p>
         <div class="w2Origins">${origins}</div>
@@ -17142,7 +17242,7 @@ function w2ShowMenu() {
           <button class="w2Btn" data-w2="menuClassic">经典战棋 v80</button>
           <button class="w2Btn" data-w2="menuExit">返回开始</button>
         </div>
-        <div class="w2MenuAside">本模式独立存档 echoes_war2_v1；单人、双人、地图模式与经典战棋保持可用。v1.1 取消强制统一线：你可以亲自领军、绕城而行、委任将军、选择可选志向，并随时结束战役查看战争纪事。</div>
+        <div class="w2MenuAside">本模式独立存档 echoes_war2_v1；单人、双人、地图模式与经典战棋保持可用。v1.2 更新：更近的默认镜头、抗锯齿轮廓地形与 Scratch 积木式战令编辑。v1.1：亲自领军、绕城而行、委任将军、可选志向与战争纪事。</div>
       </div>
     </div>`;
 }
@@ -17185,7 +17285,7 @@ function w2OpenCampaign() {
   w2UI.root.innerHTML = `
     <div id="w2Campaign">
       <div class="w2TopBar">
-        <div class="w2Brand">自由战役 <small>v1.1</small></div>
+        <div class="w2Brand">自由战役 <small>v1.2</small></div>
         <div id="w2TopInfo"></div>
         <div class="w2TopBtns">
           <button class="w2Btn" data-w2="mapView">视角</button>
@@ -17202,13 +17302,15 @@ function w2OpenCampaign() {
       <div class="w2Main">
         <div class="w2MapArea">
           <canvas id="w2MapCanvas"></canvas>
+          <div id="w2MapNear" class="w2MapNear"></div>
           <div id="w2Joystick" class="w2Joystick" title="WASD/方向键/摇杆：亲领军或独行"><i></i></div>
+          <div class="w2MapZoom" title="地图缩放"><button data-w2="zoomIn">＋</button><button data-w2="zoomOut">－</button></div>
           <div class="w2MapLegend">
             <span><i class="w2LegendDot" style="background:#7ef9d0"></i>玩家</span>
             <span><i class="w2LegendDot" style="background:#ff5c6c"></i>敌军</span>
             <span><i class="w2LegendDot" style="background:#ffd166"></i>古都</span>
             <span><i class="w2LegendDot" style="background:#8fb8ff"></i>城邦</span>
-            <span>WASD/方向键/摇杆：亲领军或独行 · 视角键切换跟随/全局</span>
+            <span>WASD/方向键/摇杆：亲领军或独行 · 视角键切换跟随/全局 · 滚轮/＋－缩放</span>
           </div>
         </div>
         <aside class="w2Side">
@@ -17218,7 +17320,7 @@ function w2OpenCampaign() {
       </div>
       <div class="w2Bottom"><div id="w2Message"></div><div id="w2LogLine"></div></div>
     </div>`;
-  w2UI.terrainCache = null; w2UI.terrainSeed = 0; w2UI.mapView = null; w2UI.mapFollow = true; w2UI.mapKeys = {}; w2UI.joy = { active: false, x: 0, y: 0, pointer: null };
+  w2UI.terrainCache = null; w2UI.terrainSeed = 0; w2UI.terrainContours = null; w2UI.terrainRivers = null; w2UI.terrainLineSeed = 0; w2UI.mapView = null; w2UI.mapFollow = true; w2UI.mapZoom = 7.5; w2UI.mapKeys = {}; w2UI.joy = { active: false, x: 0, y: 0, pointer: null };
   w2UI.lastTs = 0; w2UI.lastTop = 0; w2UI.lastPanel = 0; w2UI.lastMap = 0; w2UI.lastAutoSave = performance.now();
   w2RenderAll();
   w2StartLoop();
@@ -17290,36 +17392,100 @@ function w2UpdateBottom() {
   const l = document.getElementById('w2LogLine'); if (l) { const last = w2Campaign.logs[w2Campaign.logs.length - 1]; l.textContent = last ? ('第' + last.day + '日 · ' + last.text) : ''; }
 }
 // ---------- map ----------
+function w2TerrainSampleHeight(terrain, x, y) {
+  const G = terrain.G, cell = terrain.cell;
+  const fx = w2Clamp(x / cell - 0.5, 0, G - 1), fy = w2Clamp(y / cell - 0.5, 0, G - 1);
+  const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(G - 1, x0 + 1), y1 = Math.min(G - 1, y0 + 1);
+  const tx = fx - x0, ty = fy - y0;
+  const a = terrain.height[y0 * G + x0], b = terrain.height[y0 * G + x1], c = terrain.height[y1 * G + x0], d = terrain.height[y1 * G + x1];
+  return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+}
+function w2BuildTerrainContours(terrain) {
+  const N = 192, xs = W2_SIZE / (N - 1), hs = new Float32Array(N * N);
+  for (let iy = 0; iy < N; iy++) for (let ix = 0; ix < N; ix++) hs[iy * N + ix] = w2TerrainSampleHeight(terrain, ix * xs, iy * xs);
+  const levels = [
+    { h: 0.345, color: 'rgba(130,200,245,.55)', width: 2.0 },
+    { h: 0.44, color: 'rgba(215,238,220,.18)', width: 1.2 },
+    { h: 0.52, color: 'rgba(215,238,220,.16)', width: 1.2 },
+    { h: 0.60, color: 'rgba(232,240,224,.18)', width: 1.25 },
+    { h: 0.665, color: 'rgba(242,244,232,.20)', width: 1.3 },
+    { h: 0.735, color: 'rgba(255,252,240,.26)', width: 1.5 },
+    { h: 0.82, color: 'rgba(255,255,255,.24)', width: 1.5 }
+  ];
+  const table = { 1: [[3, 0]], 2: [[0, 1]], 3: [[3, 1]], 4: [[1, 2]], 5: [[3, 0], [1, 2]], 6: [[0, 2]], 7: [[3, 2]], 8: [[2, 3]], 9: [[0, 2]], 10: [[0, 1], [2, 3]], 11: [[1, 2]], 12: [[1, 3]], 13: [[0, 1]], 14: [[3, 0]] };
+  const out = [];
+  for (const level of levels) {
+    const path = new Path2D();
+    const top = (a, b, x0, x1, y0) => { const t = (level.h - a) / (b - a || 1e-9); return [x0 + (x1 - x0) * t, y0]; };
+    const right = (b, c, x1, y0, y1) => { const t = (level.h - b) / (c - b || 1e-9); return [x1, y0 + (y1 - y0) * t]; };
+    const bottom = (d, c, x0, x1, y1) => { const t = (level.h - d) / (c - d || 1e-9); return [x0 + (x1 - x0) * t, y1]; };
+    const left = (a, d, x0, y0, y1) => { const t = (level.h - a) / (d - a || 1e-9); return [x0, y0 + (y1 - y0) * t]; };
+    for (let iy = 0; iy < N - 1; iy++) for (let ix = 0; ix < N - 1; ix++) {
+      const a = hs[iy * N + ix], b = hs[iy * N + ix + 1], c = hs[(iy + 1) * N + ix + 1], d = hs[(iy + 1) * N + ix];
+      const code = (a > level.h ? 1 : 0) | (b > level.h ? 2 : 0) | (c > level.h ? 4 : 0) | (d > level.h ? 8 : 0);
+      if (code === 0 || code === 15) continue;
+      const x0 = ix * xs, x1 = x0 + xs, y0 = iy * xs, y1 = y0 + xs;
+      const edges = [
+        () => top(a, b, x0, x1, y0), () => right(b, c, x1, y0, y1),
+        () => bottom(d, c, x0, x1, y1), () => left(a, d, x0, y0, y1)
+      ];
+      for (const pair of table[code] || []) {
+        const p1 = edges[pair[0]](), p2 = edges[pair[1]]();
+        path.moveTo(p1[0], p1[1]); path.lineTo(p2[0], p2[1]);
+      }
+    }
+    out.push({ color: level.color, width: level.width, path });
+  }
+  return out;
+}
+function w2EnsureTerrainLines() {
+  if (!w2Campaign) return;
+  if (w2UI.terrainContours && w2UI.terrainRivers && w2UI.terrainLineSeed === w2Campaign.seed) return;
+  const terrain = w2Campaign.world.terrain;
+  w2UI.terrainContours = w2BuildTerrainContours(terrain);
+  const rp = new Path2D();
+  for (const river of terrain.rivers || []) {
+    for (let i = 0; i < river.length; i++) { if (i === 0) rp.moveTo(river[i].x, river[i].y); else rp.lineTo(river[i].x, river[i].y); }
+  }
+  w2UI.terrainRivers = rp; w2UI.terrainLineSeed = w2Campaign.seed;
+}
 function w2EnsureTerrainCache() {
   if (!w2Campaign) return;
   if (w2UI.terrainCache && w2UI.terrainSeed === w2Campaign.seed) return;
-  const tc = document.createElement('canvas'); tc.width = 480; tc.height = 480;
-  const g = tc.getContext('2d'); const img = g.createImageData(480, 480);
+  const S = 1024;
+  const tc = document.createElement('canvas'); tc.width = S; tc.height = S;
+  const g = tc.getContext('2d'); const img = g.createImageData(S, S);
   const terrain = w2Campaign.world.terrain, G = terrain.G;
   const col = {
     sea: [7, 24, 46], coast: [29, 59, 82], plains: [36, 59, 48], forest: [23, 53, 38],
     hills: [59, 56, 44], mountain: [74, 70, 66], wetland: [29, 61, 57], snow: [141, 164, 180]
   };
-  for (let py = 0; py < 480; py++) for (let px = 0; px < 480; px++) {
-    const gx = Math.floor(px / 480 * G), gy = Math.floor(py / 480 * G);
-    const i = gy * G + gx, h = terrain.height[i], b = terrain.biome[i], c = col[b] || col.plains;
-    const sh = 0.72 + h * 0.55;
-    const k = (py * 480 + px) * 4;
-    img.data[k] = Math.min(255, c[0] * sh); img.data[k + 1] = Math.min(255, c[1] * sh); img.data[k + 2] = Math.min(255, c[2] * sh); img.data[k + 3] = 255;
+  for (let py = 0; py < S; py++) {
+    const fy = (py + 0.5) / S * G - 0.5, y0 = Math.floor(Math.max(0, Math.min(G - 1, fy))), y1 = Math.min(G - 1, y0 + 1), ty = Math.max(0, Math.min(1, fy - y0));
+    for (let px = 0; px < S; px++) {
+      const fx = (px + 0.5) / S * G - 0.5, x0 = Math.floor(Math.max(0, Math.min(G - 1, fx))), x1 = Math.min(G - 1, x0 + 1), tx = Math.max(0, Math.min(1, fx - x0));
+      const i00 = y0 * G + x0, i10 = y0 * G + x1, i01 = y1 * G + x0, i11 = y1 * G + x1;
+      const h = (terrain.height[i00] * (1 - tx) + terrain.height[i10] * tx) * (1 - ty) + (terrain.height[i01] * (1 - tx) + terrain.height[i11] * tx) * ty;
+      const c00 = col[terrain.biome[i00]] || col.plains, c10 = col[terrain.biome[i10]] || col.plains, c01 = col[terrain.biome[i01]] || col.plains, c11 = col[terrain.biome[i11]] || col.plains;
+      const r = (c00[0] * (1 - tx) + c10[0] * tx) * (1 - ty) + (c01[0] * (1 - tx) + c11[0] * tx) * ty;
+      const gg = (c00[1] * (1 - tx) + c10[1] * tx) * (1 - ty) + (c01[1] * (1 - tx) + c11[1] * tx) * ty;
+      const b = (c00[2] * (1 - tx) + c10[2] * tx) * (1 - ty) + (c01[2] * (1 - tx) + c11[2] * tx) * ty;
+      const grain = Math.sin((px + py * 1.7) * 0.11) * 0.014 + Math.sin(px * 0.19 - py * 0.13) * 0.009;
+      const sh = 0.72 + h * 0.58 + grain;
+      const k = (py * S + px) * 4;
+      img.data[k] = Math.min(255, Math.max(0, r * sh)); img.data[k + 1] = Math.min(255, Math.max(0, gg * sh)); img.data[k + 2] = Math.min(255, Math.max(0, b * sh)); img.data[k + 3] = 255;
+    }
   }
   g.putImageData(img, 0, 0);
-  g.strokeStyle = 'rgba(90,160,220,.55)'; g.lineWidth = 1.3;
-  for (const river of terrain.rivers || []) {
-    g.beginPath();
-    for (let i = 0; i < river.length; i++) {
-      const px = river[i].x / W2_SIZE * 480, py = river[i].y / W2_SIZE * 480;
-      if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
-    }
-    g.stroke();
-  }
   w2UI.terrainCache = tc; w2UI.terrainSeed = w2Campaign.seed;
 }
 let w2MapCv = null, w2MapCtx = null;
+function w2ZoomMap(delta) {
+  if (!w2Campaign) return;
+  if (w2UI.mapFollow === false) w2UI.mapFollow = true;
+  w2UI.mapZoom = Math.max(5, Math.min(22, (Number(w2UI.mapZoom) || 7.5) + delta));
+  w2RenderMap();
+}
 function w2RenderMap() {
   if (!w2Campaign) return;
   const cv = document.getElementById('w2MapCanvas'); if (!cv) return;
@@ -17336,7 +17502,7 @@ function w2RenderMap() {
   const focus = ledFocus && ledFocus.soldierIds.length ? ledFocus : (presentFocus && presentFocus.soldierIds.length ? presentFocus : w2Campaign.player);
   let scale, offX, offY, size = Math.min(W, H);
   if (w2UI.mapFollow !== false) {
-    scale = fit * 5;
+    scale = fit * Math.max(5, Math.min(22, Number(w2UI.mapZoom) || 7.5));
     offX = W / 2 - focus.x * scale; offY = H / 2 - focus.y * scale;
     const ww = W2_SIZE * scale, wh = W2_SIZE * scale;
     offX = ww > W ? Math.max(W - ww, Math.min(0, offX)) : (W - ww) / 2;
@@ -17344,10 +17510,29 @@ function w2RenderMap() {
   } else {
     scale = fit; offX = (W - size) / 2; offY = (H - size) / 2;
   }
-  w2UI.mapView = { W, H, size, scale, offX, offY, cv, follow: w2UI.mapFollow !== false };
-  g.imageSmoothingEnabled = true;
+  w2UI.mapView = { W, H, size, scale, offX, offY, cv, follow: w2UI.mapFollow !== false, zoom: w2UI.mapZoom };
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.drawImage(w2UI.terrainCache, offX, offY, W2_SIZE * scale, W2_SIZE * scale);
+  w2EnsureTerrainLines();
+  const strokeWorld = (path, color, width) => { g.save(); g.translate(offX, offY); g.scale(scale, scale); g.strokeStyle = color; g.lineWidth = width / scale; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(path); g.restore(); };
+  for (const c of w2UI.terrainContours || []) strokeWorld(c.path, c.color, c.width);
+  strokeWorld(w2UI.terrainRivers, 'rgba(24,72,109,.55)', 5.5);
+  strokeWorld(w2UI.terrainRivers, 'rgba(110,190,240,.82)', 2.2);
   function X(x) { return offX + x * scale; } function Y(y) { return offY + y * scale; }
+  const nearEl = document.getElementById('w2MapNear');
+  if (nearEl) {
+    if (w2UI.mapFollow === false) nearEl.textContent = '全局视角 · 点「视角」返回跟随';
+    else {
+      const ref = w2PlayerLedArmy(w2Campaign) || w2PlayerPresentArmy(w2Campaign) || w2Campaign.player;
+      const nc = w2Campaign.cities.slice().map(c => ({ c, d: Math.hypot(c.x - ref.x, c.y - ref.y) })).sort((a, b) => a.d - b.d)[0];
+      if (nc) {
+        const dx = nc.c.x - ref.x, dy = nc.c.y - ref.y;
+        const arrow = Math.abs(dx) < Math.abs(dy) * 0.55 ? (dy < 0 ? '↑' : '↓') : (Math.abs(dy) < Math.abs(dx) * 0.55 ? (dx < 0 ? '←' : '→') : (dx < 0 ? (dy < 0 ? '↖' : '↙') : (dy < 0 ? '↗' : '↘')));
+        const text = '最近城 · ' + nc.c.name + ' · ' + (nc.d / 1000).toFixed(1) + 'km ' + arrow;
+        if (nearEl.textContent !== text) nearEl.textContent = text;
+      }
+    }
+  }
   // roads
   for (const e of w2Campaign.world.roads || []) {
     const a = w2Campaign.world.cityMap[e.a], b = w2Campaign.world.cityMap[e.b];
@@ -17401,6 +17586,23 @@ function w2RenderMap() {
     else if (a.id === w2Campaign.player.presentArmyId) { g.strokeStyle = '#bff6ff'; g.lineWidth = 1.4; g.beginPath(); g.arc(px, py, r + 6, 0, 7); g.stroke(); }
     g.beginPath(); g.arc(px, py, r, 0, 7); g.fillStyle = col; g.fill();
     g.fillStyle = 'rgba(5,10,16,.85)'; g.beginPath(); g.arc(px, py, r * 0.42, 0, 7); g.fill();
+  }
+  // nearest off-screen city direction marker
+  if (w2UI.mapFollow !== false) {
+    const focusForMarkers = w2PlayerLedArmy(w2Campaign) || w2PlayerPresentArmy(w2Campaign) || w2Campaign.player;
+    const nearest = w2Campaign.cities.slice().map(c => ({ c, d: Math.hypot(c.x - focusForMarkers.x, c.y - focusForMarkers.y) })).sort((a, b) => a.d - b.d)[0];
+    if (nearest) {
+      const c = nearest.c, px = X(c.x), py = Y(c.y);
+      if (px < 6 || px > W - 6 || py < 6 || py > H - 6) {
+        const ex = Math.max(18, Math.min(W - 18, px)), ey = Math.max(22, Math.min(H - 34, py));
+        const ang = Math.atan2(py - H / 2, px - W / 2);
+        g.save(); g.translate(ex, ey);
+        g.fillStyle = (c.control === 'player' || c.control === 'allied') ? '#7ef9d0' : w2OwnerColor(c.ownerId);
+        g.strokeStyle = 'rgba(4,10,16,.85)'; g.lineWidth = 2;
+        g.save(); g.rotate(ang); g.beginPath(); g.moveTo(9, 0); g.lineTo(-5, 6); g.lineTo(-5, -6); g.closePath(); g.fill(); g.stroke(); g.restore();
+        g.restore();
+      }
+    }
   }
   // player/campaign commander marker
   const pp = w2Campaign.player;
@@ -17654,7 +17856,7 @@ function w2RenderSide() {
       w2PrepareProgramEditor();
       html += `<div class="w2PanelTitle">WarScript 战令</div>`;
       html += w2AstEditorHTML();
-      html += `<div class="w2Section"><div class="w2SectionTitle">块模式 · 选择指令块</div><div class="w2Hint">不写代码也可组合战令：选择主任务、遇敌反应与补给守护，然后生成并分配。</div>`;
+      html += `<details class="w2Advanced"><summary>高级：快速模板与文本模式</summary><div class="w2Section"><div class="w2SectionTitle">块模式 · 选择指令块</div><div class="w2Hint">不写代码也可组合战令：选择主任务、遇敌反应与补给守护，然后生成并分配。</div>`;
       const postures = [['advance','前往敌城'],['hold','固守'],['assault','围城强攻'],['gather','集结整训'],['retreat','保军撤退']];
       html += `<div class="w2Row"><span class="w2Hint">主任务</span>` + postures.map(p => `<button class="w2Btn small ${w2UI.block.posture===p[0]?'on':''}" data-w2="blockOpt" data-key="posture" data-value="${p[0]}">${p[1]}</button>`).join('') + `</div>`;
       const enemies = [['retreat','劣势即撤'],['engage','遇敌接战'],['ignore','不接战']];
@@ -17672,6 +17874,7 @@ function w2RenderSide() {
       if (w2UI.programError) html += `<div class="w2Error">${w2H(w2UI.programError)}</div>`;
       html += `<div class="w2Hint">程序分配给将军，而不是逐兵微操。条件未知时不会凭空成立；将领按自己的判断估计敌军。支持 move_to / engage / retreat / assault / hold / train / stop 与 on/guard/if/repeat/wait。</div>`;
       html += `</div>`;
+      html += '</details>';
       if (army.vm) html += `<div class="w2Section"><div class="w2SectionTitle">执行追踪</div><div class="w2Trace">${army.vm.trace.slice().reverse().map(t => '第' + t.day + '日 ' + String(t.hour).padStart(2, '0') + ':00 · ' + w2H(t.text)).join('<br>') || '暂无追踪'}</div></div>`;
       html += `<div class="w2Section"><div class="w2SectionTitle">当前命令</div><div class="w2Hint">${w2H(army.currentOrder ? army.currentOrder.label : '待命')} · ${army.manual ? '手动控制' : '战令执行'}${army.vm && army.vm.stopped ? ' · 程序已停止' : ''}</div></div>`;
     }
@@ -17712,6 +17915,8 @@ function w2HandleAction(act, btn) {
   if (act === 'save') { w2SaveNow(); w2UpdateBottom(); return; }
   if (act === 'menu') { w2SaveCampaign(w2Campaign); w2ShowMenu(); return; }
   if (act === 'classic') { w2SaveCampaign(w2Campaign); w2ShowClassic(); return; }
+  if (act === 'zoomIn') { w2ZoomMap(1.25); return; }
+  if (act === 'zoomOut') { w2ZoomMap(-1.25); return; }
   if (act === 'mapView') { w2UI.mapFollow = !w2UI.mapFollow; w2Message(w2UI.mapFollow ? '视角：跟随领军/玩家。' : '视角：全局地图。'); w2RenderMap(); return; }
   if (act === 'chronicle') { w2ShowChronicle(); return; }
   if (act === 'chronicleClose') { const m = document.querySelector('#w2Campaign .w2Modal'); if (m) m.remove(); return; }
@@ -17764,6 +17969,8 @@ function w2HandleAction(act, btn) {
   if (act === 'astUndo') { w2AstUndo(); return; }
   if (act === 'astRedo') { w2AstRedo(); return; }
   if (act === 'astGuardTest') { w2AstSetGuardTest(Number(btn.dataset.index)); return; }
+  if (act === 'scratchCode') { w2UI.scratchShowCode = !w2UI.scratchShowCode; w2RenderSide(); return; }
+  if (act === 'scratchAdd') { w2ScratchAppend(btn.dataset.source || '', btn.dataset.top === '1'); return; }
   if (act === 'astAddEvent') { w2AstAddEvent(); return; }
   if (act === 'astAddGuard') { w2AstAddGuard(); return; }
   if (act === 'astDeleteEvent') { w2AstDeleteEvent(Number(btn.dataset.index)); return; }
@@ -18207,6 +18414,249 @@ function w2AstDropTarget(target, kind) {
     node = parent ? parent.closest('[data-ast-drop]') : null;
   }
   return null;
+}
+
+// ============================================================
+//  WAR MODE v2: SCRATCH-STYLE BLOCK EDITOR
+// ============================================================
+const W2_SCRATCH_CMDS = {
+  move_to: { label: '行军', cat: 'move', icon: '➜' },
+  retreat: { label: '撤退', cat: 'move', icon: '↩' },
+  avoid: { label: '规避', cat: 'move', icon: '↯' },
+  join: { label: '加入', cat: 'move', icon: '⊕' },
+  engage: { label: '接战', cat: 'combat', icon: '⚔' },
+  pursue: { label: '追击', cat: 'combat', icon: '➹' },
+  assault: { label: '强攻', cat: 'combat', icon: '✹' },
+  besiege: { label: '围攻', cat: 'combat', icon: '◉' },
+  blockade: { label: '封锁', cat: 'combat', icon: '▦' },
+  demand_surrender: { label: '要求投降', cat: 'combat', icon: '✋' },
+  lift_siege: { label: '解除围攻', cat: 'combat', icon: '✔' },
+  scout: { label: '侦察', cat: 'scout', icon: '◈' },
+  parley: { label: '谈判', cat: 'scout', icon: '☉' },
+  report: { label: '报告', cat: 'scout', icon: '≡' },
+  request_help: { label: '求援', cat: 'scout', icon: '☎' },
+  rest: { label: '休整', cat: 'logistics', icon: '☾' },
+  resupply: { label: '补给', cat: 'logistics', icon: '✚' },
+  train: { label: '训练', cat: 'logistics', icon: '⚙' },
+  wait: { label: '等待', cat: 'control', icon: '…' },
+  stop: { label: '停止程序', cat: 'control', icon: '■' }
+};
+const W2_SCRATCH_GROUPS = [
+  { name: '移动', icon: '➜', cat: 'move', items: [
+    { label: '行军到敌城', source: 'move_to(nearest_hostile_city());', hint: '前往最近的敌对城市' },
+    { label: '行军到友城', source: 'move_to(nearest_friendly_city());', hint: '前往最近的友方城市' },
+    { label: '前往补给点', source: 'move_to(nearest_supply_source());', hint: '寻找粮食与补给' },
+    { label: '撤退到友城', source: 'retreat(to: nearest_friendly_city(), mode: "safe");', hint: '安全撤退' },
+    { label: '规避敌军', source: 'avoid(nearest_enemy());', hint: '绕开最近的敌军' },
+    { label: '加入友城', source: 'join(nearest_friendly_city());', hint: '前往友城汇合' }
+  ] },
+  { name: '战斗', icon: '⚔', cat: 'combat', items: [
+    { label: '接战最近敌军', source: 'engage(nearest_enemy());', hint: '与最近敌军接战' },
+    { label: '追击敌军', source: 'pursue(nearest_enemy());', hint: '追击最近敌军' },
+    { label: '强攻敌城', source: 'assault(nearest_hostile_city());', hint: '强攻最近的敌城' },
+    { label: '围攻敌城', source: 'besiege(nearest_hostile_city());', hint: '围攻最近的敌城' },
+    { label: '封锁敌城', source: 'blockade(nearest_hostile_city());', hint: '封锁最近的敌城' },
+    { label: '要求投降', source: 'demand_surrender(nearest_hostile_city());', hint: '向最近的敌城要求投降' },
+    { label: '解除围攻', source: 'lift_siege(nearest_hostile_city());', hint: '解除对最近敌城的围攻' }
+  ] },
+  { name: '侦察 / 外交', icon: '◈', cat: 'scout', items: [
+    { label: '侦察敌城', source: 'scout(nearest_hostile_city());', hint: '派出斥候侦察' },
+    { label: '派使谈判', source: 'parley(nearest_hostile_city());', hint: '尝试以外交解决' },
+    { label: '报告战况', source: 'report();', hint: '向营地进行战报' },
+    { label: '请求援军', source: 'request_help();', hint: '请求盟友或友城支援' }
+  ] },
+  { name: '后勤', icon: '✚', cat: 'logistics', items: [
+    { label: '就地休整', source: 'rest();', hint: '恢复士气与疲劳' },
+    { label: '进行补给', source: 'resupply();', hint: '在友城/营地补充补给' },
+    { label: '训练 · 行军', source: 'train("march");', hint: '提高机动' },
+    { label: '训练 · 变阵', source: 'train("formation");', hint: '提高灵活与协同' },
+    { label: '训练 · 地形', source: 'train("terrain");', hint: '提高地形适应' }
+  ] },
+  { name: '控制', icon: '⟳', cat: 'control', items: [
+    { label: '如果补给少于2日', source: 'if self.supply_days < 2 {\n      stop;\n    }', hint: '条件积木，可把子积木拖进内部' },
+    { label: '如果兵力少于8人', source: 'if self.combatants < 8 {\n      hold();\n    }', hint: '条件积木，可把子积木拖进内部' },
+    { label: '重复 2 次', source: 'repeat 2 {\n      hold();\n    }', hint: '循环积木，可把子积木拖进内部' },
+    { label: '等待 1 小时', source: 'wait 1 h;', hint: '暂停战令一小时' },
+    { label: '停止程序', source: 'stop;', hint: '停止当前战令' }
+  ] },
+  { name: '事件 / 守护（拖到最下方）', icon: '✦', cat: 'event', top: true, items: [
+    { label: '事件 · 遇敌接战', source: 'on enemy_spotted(e) {\n    engage(e);\n  }', hint: '顶层事件积木：发现敌军时接战' },
+    { label: '事件 · 劣势撤退', source: 'on enemy_spotted(e) {\n    if known(e.combatants) and e.combatants > self.combatants {\n      retreat(to: nearest_friendly_city(), mode: "fighting");\n      stop;\n    } else {\n      engage(e);\n    }\n  }', hint: '顶层事件积木：敌军更强时撤退' },
+    { label: '守护 · 补给不足撤退', source: 'guard self.supply_days < 2 priority 90 {\n    retreat(to: nearest_friendly_city(), mode: "safe");\n    stop;\n  }', hint: '顶层守护积木：补给不足时优先撤退' }
+  ] }
+];
+function w2ScratchCatOf(st) {
+  if (!st) return 'control';
+  if (st.type === 'if' || st.type === 'repeat') return 'control';
+  if (st.type === 'guard') return 'guard';
+  if (st.type === 'command') return (W2_SCRATCH_CMDS[st.name] || {}).cat || 'control';
+  return 'control';
+}
+function w2ScratchMeta(st) { return (st.type === 'command' && W2_SCRATCH_CMDS[st.name]) || { label: st.name || '', cat: w2ScratchCatOf(st), icon: '◆' }; }
+function w2ScratchLabel(st) {
+  if (st.type === 'if') return '如果 ' + w2AstExprToSource(st.test);
+  if (st.type === 'repeat') return '重复 ' + st.count + ' 次';
+  if (st.type === 'guard') return '守护 ' + w2AstExprToSource(st.test) + '（优先级 ' + (st.priority === null || st.priority === undefined ? '默认' : st.priority) + '）';
+  if (st.type === 'command') {
+    const meta = w2ScratchMeta(st);
+    const arg = st.args[0] ? w2AstExprToSource(st.args[0]) : '';
+    const targetMap = { 'nearest_hostile_city()': '最近敌城', 'nearest_friendly_city()': '最近友城', 'nearest_supply_source()': '最近补给点', 'nearest_enemy()': '最近敌军' };
+    const tgt = targetMap[arg] || arg;
+    if (st.name === 'move_to' && arg) return '行军到' + tgt;
+    if (st.name === 'retreat') { const rt = st.kwargs && st.kwargs.to ? w2AstExprToSource(st.kwargs.to) : ''; return '撤退到' + (targetMap[rt] || rt || '安全地'); }
+    if (st.name === 'engage' && arg) return '接战' + tgt;
+    if (st.name === 'pursue' && arg) return '追击' + tgt;
+    if (st.name === 'avoid' && arg) return '规避' + tgt;
+    if (st.name === 'join' && arg) return '加入' + tgt;
+    if (st.name === 'scout' && arg) return '侦察' + tgt;
+    if (st.name === 'parley' && arg) return '与' + tgt + '谈判';
+    if (st.name === 'assault' && arg) return '强攻' + tgt;
+    if (st.name === 'besiege' && arg) return '围攻' + tgt;
+    if (st.name === 'blockade' && arg) return '封锁' + tgt;
+    if (st.name === 'demand_surrender' && arg) return '要求' + tgt + '投降';
+    if (st.name === 'lift_siege' && arg) return '解除对' + tgt + '的围攻';
+    if (st.name === 'train' && arg) { const course = { march: '行军', formation: '变阵', reaction: '遭遇反应', disengage: '脱战', terrain: '地形', coordination: '协同' }[arg.replace(/^"|"$/g, '')] || arg; return '训练 · ' + course; }
+    if (st.name === 'wait') return '等待 ' + w2AstExprToSource(st.args[0]) + ' ' + (st.waitUnit || 'm');
+    return meta.label || st.name;
+  }
+  return '积木';
+}
+function w2ScratchOps(path, index) {
+  return '<span class="w2ScratchOps">'
+    + '<button class="w2Btn tiny" data-w2="astPathMove" data-path="' + w2H(path) + '" data-stmt="' + index + '" data-dir="-1" title="上移">↑</button>'
+    + '<button class="w2Btn tiny" data-w2="astPathMove" data-path="' + w2H(path) + '" data-stmt="' + index + '" data-dir="1" title="下移">↓</button>'
+    + '<button class="w2Btn tiny danger" data-w2="astPathDelete" data-path="' + w2H(path) + '" data-stmt="' + index + '" title="删除">×</button>'
+    + '</span>';
+}
+function w2ScratchGrip(path, index) {
+  return '<span class="w2ScratchGrip" draggable="true" data-ast-drag="stmt" data-ast-body="' + w2H(path) + '" data-ast-stmt="' + index + '" title="拖动积木">⠿</span>';
+}
+function w2ScratchBodyHTML(body, path, depth) {
+  depth = depth || 0;
+  let h = '<div class="w2ScratchBody">';
+  for (let i = 0; i < (body || []).length; i++) h += w2ScratchStmtHTML(body[i], path, i, depth);
+  h += '<div class="w2ScratchDropEnd" data-ast-drop="stmt" data-ast-body="' + w2H(path) + '" data-ast-at="' + ((body || []).length) + '">＋ 拖入积木</div>';
+  h += '</div>';
+  return h;
+}
+function w2ScratchCondRow(st, path, index) {
+  if (st.type === 'if' || st.type === 'guard') {
+    return '<div class="w2ScratchCond"><span>条件</span><input id="w2AstPathCond_' + w2AstSafeId(path) + '_' + index + '" class="w2AstInput" value="' + w2H(w2AstExprToSource(st.test)) + '"><button class="w2Btn tiny" data-w2="astPathTest" data-path="' + w2H(path) + '" data-stmt="' + index + '" title="应用条件">✓</button></div>';
+  }
+  if (st.type === 'repeat') {
+    return '<div class="w2ScratchCond"><span>次数</span><input id="w2AstPathCount_' + w2AstSafeId(path) + '_' + index + '" class="w2AstInput" value="' + st.count + '"><button class="w2Btn tiny" data-w2="astPathCount" data-path="' + w2H(path) + '" data-stmt="' + index + '" title="应用次数">✓</button></div>';
+  }
+  return '';
+}
+function w2ScratchStmtHTML(st, path, index, depth) {
+  if (!st) return '';
+  const cat = w2ScratchCatOf(st);
+  const meta = w2ScratchMeta(st);
+  const label = w2ScratchLabel(st);
+  const src = w2AstStmtToSource(st, '').trim();
+  const drop = ' data-ast-drop="stmt" data-ast-body="' + w2H(path) + '" data-ast-at="' + index + '"';
+  let h = '<div class="w2ScratchBlock cat-' + cat + '"' + drop + '>';
+  h += '<div class="w2ScratchHead"><span class="w2ScratchIcon">' + w2H(meta.icon || '◆') + '</span><b>' + w2H(label) + '</b>';
+  if (w2UI.scratchShowCode && (st.type === 'command' || st.type === 'if' || st.type === 'repeat' || st.type === 'guard')) h += '<code>' + w2H(src) + '</code>';
+  h += w2ScratchOps(path, index) + w2ScratchGrip(path, index) + '</div>';
+  if (st.type === 'if' || st.type === 'repeat' || st.type === 'guard') {
+    if (st.type === 'if' || st.type === 'guard') h += w2ScratchCondRow(st, path, index);
+    if (st.type === 'if') {
+      if (depth < 6) h += '<div class="w2ScratchNest"><div class="w2ScratchNestLabel">那么</div>' + w2ScratchBodyHTML(st.body || [], path + '|' + index + '|body', depth + 1) + '</div>';
+      if (st.alt && st.alt.length) h += '<div class="w2ScratchNest alt"><div class="w2ScratchNestLabel">否则</div>' + w2ScratchBodyHTML(st.alt, path + '|' + index + '|alt', depth + 1) + '</div>';
+    } else if (st.type === 'guard') {
+      if (depth < 6) h += '<div class="w2ScratchNest"><div class="w2ScratchNestLabel">守护执行</div>' + w2ScratchBodyHTML(st.body || [], path + '|' + index + '|body', depth + 1) + '</div>';
+    } else if (st.type === 'repeat') {
+      if (depth < 6) h += '<div class="w2ScratchNest"><div class="w2ScratchNestLabel">循环体</div>' + w2ScratchBodyHTML(st.body || [], path + '|' + index + '|body', depth + 1) + '</div>';
+    }
+  }
+  h += '</div>';
+  return h;
+}
+function w2ScratchPaletteHTML() {
+  let h = '<div class="w2ScratchPalette"><div class="w2ScratchPaletteTitle">积木箱 <span>拖到右侧战令里，或点击直接追加</span></div>';
+  for (const group of W2_SCRATCH_GROUPS) {
+    h += '<div class="w2ScratchGroup cat-' + group.cat + '"><div class="w2ScratchGroupTitle"><i>' + w2H(group.icon) + '</i>' + w2H(group.name) + '</div><div class="w2ScratchTiles">';
+    for (const item of group.items) {
+      h += '<button type="button" class="w2ScratchTile" draggable="true" data-ast-palette="' + w2H(item.source) + '" data-ast-palette-top="' + (group.top ? '1' : '0') + '" data-w2="scratchAdd" data-source="' + w2H(item.source) + '" data-top="' + (group.top ? '1' : '0') + '" title="' + w2H(item.hint || item.source) + '"><i>' + w2H(group.icon) + '</i><span>' + w2H(item.label) + '</span></button>';
+    }
+    h += '</div></div>';
+  }
+  h += '</div>';
+  return h;
+}
+function w2ScratchTopCard(ast, list, kind) {
+  let h = '';
+  list.forEach((node, i) => {
+    const isEvent = kind === 'event';
+    const title = isEvent ? ('当' + ({ enemy_spotted: '发现敌军', supply_low: '补给不足', under_attack: '遭到攻击', order_failed: '命令失败' }[node.event] || node.event) + (node.params && node.params.length ? ' ' + node.params.join(', ') : '')) : ('守护 ' + w2AstExprToSource(node.test));
+    h += '<div class="w2ScratchCard top ' + (isEvent ? 'cat-event' : 'cat-guard') + '" data-ast-drop="' + kind + '" data-index="' + i + '">';
+    h += '<div class="w2ScratchTopHead"><span class="w2ScratchGrip" draggable="true" data-ast-drag="' + kind + '" data-index="' + i + '" title="拖动事件/守护">⠿</span><b>' + w2H(title) + '</b><span class="w2ScratchTag">' + (isEvent ? '事件' : ('优先级 ' + (node.priority === null || node.priority === undefined ? '默认' : node.priority))) + '</span>';
+    h += '<span class="w2ScratchOps"><button class="w2Btn tiny" data-w2="' + (isEvent ? 'astMoveEvent' : 'astMoveGuard') + '" data-index="' + i + '" data-dir="-1">↑</button><button class="w2Btn tiny" data-w2="' + (isEvent ? 'astMoveEvent' : 'astMoveGuard') + '" data-index="' + i + '" data-dir="1">↓</button><button class="w2Btn tiny danger" data-w2="' + (isEvent ? 'astDeleteEvent' : 'astDeleteGuard') + '" data-index="' + i + '">×</button></span></div>';
+    if (!isEvent) h += '<div class="w2ScratchCond"><span>条件</span><input id="w2AstGuardTest_' + i + '" class="w2AstInput" value="' + w2H(w2AstExprToSource(node.test)) + '"><button class="w2Btn tiny" data-w2="astGuardTest" data-index="' + i + '">✓</button></div>';
+    h += w2ScratchBodyHTML(node.body || [], kind + ':' + i, 0);
+    h += '</div>';
+  });
+  return h;
+}
+function w2AstEditorHTML() {
+  const res = w2CompileProgram(w2UI.programText || '');
+  if (!res.ok) {
+    return '<div class="w2Section w2ScratchEditor"><div class="w2SectionTitle">Scratch 积木编辑器</div><div class="w2Error">当前文本无法解析：' + w2H(res.error) + '</div><div class="w2Hint">请先在「高级文本模式」修正语法，再回来拖拽积木。</div></div>';
+  }
+  const ast = res.ast;
+  let h = '<div class="w2Section w2ScratchEditor"><div class="w2SectionTitle">Scratch 积木编辑器</div>';
+  h += '<div class="w2Hint">把积木箱里的彩色指令拖进战令，或点击直接追加；积木可以上下移动、删除、拖入「如果/循环/守护」内部重新排序。所有积木仍实时生成 WarScript，可随时切到高级文本模式精修。</div>';
+  h += '<div class="w2Row"><button class="w2Btn small" data-w2="astAddEvent">+ 事件块</button><button class="w2Btn small" data-w2="astAddGuard">+ 守卫块</button><button class="w2Btn small" data-w2="astUndo" ' + ((w2UI.astUndo || []).length ? '' : 'disabled') + '>↶ 撤销</button><button class="w2Btn small" data-w2="astRedo" ' + ((w2UI.astRedo || []).length ? '' : 'disabled') + '>↷ 重做</button><button class="w2Btn small" data-w2="scratchCode">' + (w2UI.scratchShowCode ? '隐藏代码' : '显示代码') + '</button><button class="w2Btn primary small" data-w2="astAssign">应用并分配</button></div>';
+  h += '<div class="w2ScratchWorkspace">' + w2ScratchPaletteHTML() + '<div class="w2ScratchCanvas">';
+  h += '<div class="w2ScratchProgramName">program · ' + w2H(ast.name || '') + '</div>';
+  h += '<div class="w2ScratchCard mission cat-mission"><div class="w2ScratchCardHead"><b>当战令启动</b><span class="w2ScratchTag">mission ' + w2H(ast.mission ? ast.mission.name : '') + '</span></div>' + w2ScratchBodyHTML(ast.mission ? ast.mission.body : [], 'mission', 0) + '</div>';
+  h += w2ScratchTopCard(ast, ast.events || [], 'event');
+  h += w2ScratchTopCard(ast, ast.guards || [], 'guard');
+  h += '<div class="w2ScratchTopDrop" data-ast-drop="top">把「事件 / 守护」积木拖到这里（顶层）</div>';
+  h += '</div></div>';
+  if (w2UI.astError) h += '<div class="w2Error">' + w2H(w2UI.astError) + '</div>';
+  h += '</div>';
+  return h;
+}
+function w2ScratchInsertSource(source, bodyPath, index) {
+  const ast = w2AstParseCurrent(); if (!ast) return;
+  const body = w2AstResolveBody(ast, bodyPath);
+  if (!body) { w2UI.astError = '目标积木区域不存在。'; w2RenderSide(); return; }
+  const wrapped = 'program "x" { mission advance { ' + source + ' } }';
+  const res = w2CompileProgram(wrapped);
+  if (!res.ok) { w2UI.astError = '积木无法解析：' + res.error; w2RenderSide(); return; }
+  const at = Math.max(0, Math.min(body.length, Number(index) || 0));
+  body.splice(at, 0, ...res.ast.mission.body);
+  w2UI.astError = '';
+  w2AstCommit(ast);
+}
+function w2ScratchAppend(source, top) {
+  if (top) { w2ScratchAddTop(source); return; }
+  const ast = w2AstParseCurrent(); if (!ast) return;
+  w2ScratchInsertSource(source, 'mission', ast.mission ? ast.mission.body.length : 0);
+}
+function w2ScratchAddTop(source) {
+  const ast = w2AstParseCurrent(); if (!ast) return;
+  const wrapped = 'program "x" { mission advance { hold(); } ' + source + ' }';
+  const res = w2CompileProgram(wrapped);
+  if (!res.ok) { w2UI.astError = '事件/守护积木无法解析：' + res.error; w2RenderSide(); return; }
+  for (const ev of res.ast.events || []) ast.events.push(ev);
+  for (const g of res.ast.guards || []) ast.guards.push(g);
+  w2UI.astError = '';
+  w2AstCommit(ast);
+}
+function w2ScratchMoveStmt(sourcePath, sourceIndex, targetPath, targetIndex) {
+  const ast = w2AstParseCurrent(); if (!ast) return;
+  const from = w2AstResolveBody(ast, sourcePath), to = w2AstResolveBody(ast, targetPath);
+  if (!from || !to || !from[sourceIndex]) return;
+  if (targetPath.indexOf(sourcePath + '|' + sourceIndex + '|') === 0) { w2UI.astError = '不能把积木拖进它自己内部。'; w2RenderSide(); return; }
+  if (from === to && sourceIndex === targetIndex) return;
+  const item = from.splice(sourceIndex, 1)[0];
+  let idx = targetIndex; if (from === to && sourceIndex < idx) idx--;
+  to.splice(Math.max(0, Math.min(to.length, idx)), 0, item);
+  w2UI.astError = '';
+  w2AstCommit(ast);
 }
 
 // ============================================================
